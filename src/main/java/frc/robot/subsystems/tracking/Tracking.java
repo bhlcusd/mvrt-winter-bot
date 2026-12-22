@@ -355,8 +355,8 @@ public class Tracking extends SubsystemBase<TrackingStates> {
       double targetAngle = 0;
       double error = 0;
     
-      double targetStartAngleRight = -5;
-      double targetStartAngleLeft = 5;
+      // double targetStartAngleRight = -5;
+      // double targetStartAngleLeft = 5;
 
       if (hasTarget()) {
         error = targetAngle - getTx();

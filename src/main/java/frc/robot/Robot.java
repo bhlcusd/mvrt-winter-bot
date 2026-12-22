@@ -25,10 +25,7 @@ import frc.robot.constants.BuildConstants;
 import frc.robot.constants.Constants;
 import frc.robot.devices.controller.OI;
 import frc.robot.generated.TunerConstants;
-import frc.robot.subsystems.arm.Arm;
-import frc.robot.subsystems.arm.ArmControls;
 import frc.robot.subsystems.drive.Drive;
-import frc.robot.subsystems.elevator.Elevator;
 import frc.robot.subsystems.obstacles.ObstacleAvoidance;
 import frc.robot.subsystems.tracking.Tracking;
 import frc.robot.subsystems.vision.Vision;
@@ -54,8 +51,6 @@ public class Robot extends LoggedRobot {
     private static final Pose2d SIM_START_POSE = new Pose2d(2.0, 2.0, new Rotation2d());
 
     private Drive drive;
-    private Elevator elevator;
-    private Arm arm;
     private Vision vision;
     private Tracking tracking;
     private ObstacleAvoidance obstacles;
@@ -63,7 +58,6 @@ public class Robot extends LoggedRobot {
     private Controls controls;
     private AutoSelector autoSelector;
     private Auto auto;
-
 
     @Override
     public void robotInit() {
@@ -103,6 +97,7 @@ public class Robot extends LoggedRobot {
                 break;
 
         }
+
         // Logs PDH/PDP voltage, total current and per-channel currents (auto-detects module type/ID).
         LoggedPowerDistribution.getInstance();
         Logger.start();
@@ -117,6 +112,7 @@ public class Robot extends LoggedRobot {
                 TunerConstants.BackLeft,
                 TunerConstants.BackRight
         };
+
         for (var constants : modules) {
             if (constants.DriveMotorType != DriveMotorArrangement.TalonFX_Integrated
                     || constants.SteerMotorType != SteerMotorArrangement.TalonFX_Integrated) {
@@ -142,8 +138,6 @@ public class Robot extends LoggedRobot {
             auto.periodic();
         }
         superstructure.periodic();
-        elevator.periodic();
-        arm.periodic();
         obstacles.periodic();
         tracking.periodic();
         drive.periodic();
@@ -231,16 +225,14 @@ public class Robot extends LoggedRobot {
 
     
     public void instantiateSubsystems() {
-        elevator = Elevator.getInstance();
         obstacles = ObstacleAvoidance.getInstance();
         drive = Drive.getInstance();
-        arm = Arm.getInstance();
         vision = Vision.getInstance();
         tracking = Tracking.getInstance();
         superstructure = SS.getInstance();
-        controls = new ArmControls(arm);
-        // controls = new ControlScheme(superstructure, drive);
         autoSelector = new AutoSelector();
+
+        // TODO: Add subsystem inits here
     }
 
 }

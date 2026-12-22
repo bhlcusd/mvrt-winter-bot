@@ -31,7 +31,7 @@ public class PoseFollower {
 
     private double lastVx_mps = 0.0;
     private double lastVy_mps = 0.0;
-    private double lastOmega_radps = 0.0;
+    // private double lastOmega_radps = 0.0;
 
     public PoseFollower(Pose2d targetPose, double maxSpeed_mps, double translation_kP,
             double rotation_kP) {
@@ -72,7 +72,7 @@ public class PoseFollower {
     public void reset() {
         lastVx_mps = 0.0;
         lastVy_mps = 0.0;
-        lastOmega_radps = 0.0;
+        // lastOmega_radps = 0.0;
     }
 
     public void setMaxAccel(double maxAccel_mps2) {
@@ -119,7 +119,7 @@ public class PoseFollower {
 
         lastVx_mps = vx_mps;
         lastVy_mps = vy_mps;
-        lastOmega_radps = omega_radps;
+        // lastOmega_radps = omega_radps;
 
         return new ChassisSpeeds(vx_mps, vy_mps, omega_radps);
     }
