@@ -5,35 +5,63 @@ import edu.wpi.first.math.system.plant.DCMotor;
 import frc.robot.devices.motor.MotorConfig.GravityType;
 import frc.robot.devices.motor.MotorConfig.MeasurementUnit;
 
-public class IntakeConstants {
-    public IntakeConstants(){}
+public final class IntakeConstants {
 
-    public static final double STOW_ANGLE = 0.0;
-    public static final double IDLE_VOLTS = 0.0;
-    public static final double TARGET_VOLTS = 10.0;
-    public static final double MOVING_VELOCITY = 10.0;
-    public static final double ANGLE_TOLERANCE_deg = 0.5;
-    public static final double BUTTON_A_ANGLE_deg = 80.0;
-    public static final int MOTOR_ID = 0;
-    public static final String CANBUS = "rio";
-    public static final MotorAlignmentValue FOLLOWER_ALIGNMENT = MotorAlignmentValue.Opposed;
-    public static final int FOLLOWER_ID = 1;
-    public static final boolean INVERTED = false;
-    public static final boolean BRAKE = true;
-    public static final double MM_CRUISE_VELOCITY_degps = 90.0;
-    public static final double MM_ACCELERATION_degps2 = 180.0;
-    public static final double MM_JERK_degps3 = 900.0;
-    public static final DCMotor SIM_MOTOR = DCMotor.getKrakenX60Foc(2);
-    public static final double SIM_GEARING = 70.0;
-    public static final double SIM_MOI_kgm2 = 0.05;
-    public static final MeasurementUnit MEASUREMENT_UNIT = MeasurementUnit.DEGREES;
-    public static final GravityType GRAVITY_TYPE = GravityType.INTAKE;
-    public static final double kS = 0.0;
-    public static final double kV = 0.0;
-    public static final double kA = 0.0;
-    public static final double kG = 0.0;
-    public static final double kP = 10.0;
-    public static final double kI = 0.0;
-    public static final double kD = 2.0;
+    private IntakeConstants() {}
 
+    // Intake
+    public static final double STOW_ANGLE_DEG = 0.0;
+    public static final double BUTTON_A_ANGLE_DEG = 80.0;
+    public static final double ANGLE_TOLERANCE_DEG = 0.5;
+    public static final double MANUAL_VOLTAGE_V = 10.0;
+    public static final double MOVING_VELOCITY_DEGPS = 10.0;
+
+    public static final int INTAKE_MOTOR_ID = 0;
+    public static final String INTAKE_MOTOR_CANBUS = "rio";
+    public static final boolean INTAKE_MOTOR_INVERTED = false;
+    public static final boolean INTAKE_MOTOR_BRAKE = true;
+    public static final int INTAKE_MOTOR_FOLLOWER_ID = 1;
+    public static final MotorAlignmentValue INTAKE_MOTOR_FOLLOWER_ALIGNMENT = MotorAlignmentValue.Opposed;
+
+    public static final double INTAKE_MOTOR_KS = 0.0;
+    public static final double INTAKE_MOTOR_KV = 0.0;
+    public static final double INTAKE_MOTOR_KA = 0.0;
+    public static final double INTAKE_MOTOR_KG = 0.0;
+    public static final double INTAKE_MOTOR_KP = 10.0;
+    public static final double INTAKE_MOTOR_KI = 0.0;
+    public static final double INTAKE_MOTOR_KD = 2.0;
+    public static final GravityType INTAKE_MOTOR_GRAVITY_TYPE = GravityType.INTAKE;
+
+    public static final double INTAKE_MOTOR_MM_CRUISE_VELOCITY_DEGPS = 90.0;
+    public static final double INTAKE_MOTOR_MM_ACCELERATION_DEGPS2 = 180.0;
+    public static final double INTAKE_MOTOR_MM_JERK_DEGPS3 = 900.0;
+
+    public static final MeasurementUnit INTAKE_MOTOR_MEASUREMENT_UNIT = MeasurementUnit.DEGREES;
+    public static final DCMotor INTAKE_MOTOR_SIM_MOTOR = DCMotor.getKrakenX60Foc(2);
+    public static final double INTAKE_MOTOR_SIM_GEARING = 70.0;
+    public static final double INTAKE_MOTOR_SIM_MOI_KGM2 = 0.05;
+
+    // Roll motor
+    public static final int ROLL_MOTOR_ID = 2;
+    public static final String ROLL_MOTOR_CANBUS = "rio";
+    public static final boolean ROLL_MOTOR_INVERTED = false;
+    public static final boolean ROLL_MOTOR_BRAKE = true;
+
+    public static final double ROLL_MOTOR_KS = 0.0;
+    public static final double ROLL_MOTOR_KV = 0.0;
+    public static final double ROLL_MOTOR_KA = 0.0;
+    public static final double ROLL_MOTOR_KG = 0.0;
+    public static final double ROLL_MOTOR_KP = 10.0;
+    public static final double ROLL_MOTOR_KI = 0.0;
+    public static final double ROLL_MOTOR_KD = 2.0;
+    public static final GravityType ROLL_MOTOR_GRAVITY_TYPE = GravityType.INTAKE;
+
+    public static final double ROLL_MOTOR_MM_CRUISE_VELOCITY_DEGPS = 90.0;
+    public static final double ROLL_MOTOR_MM_ACCELERATION_DEGPS2 = 180.0;
+    public static final double ROLL_MOTOR_MM_JERK_DEGPS3 = 900.0;
+
+    public static final MeasurementUnit ROLL_MOTOR_MEASUREMENT_UNIT = MeasurementUnit.DEGREES;
+    public static final DCMotor ROLL_MOTOR_SIM_MOTOR = DCMotor.getKrakenX60Foc(1);
+    public static final double ROLL_MOTOR_SIM_GEARING = 70.0;
+    public static final double ROLL_MOTOR_SIM_MOI_KGM2 = 0.05;
 }

@@ -2,18 +2,19 @@ package frc.robot.subsystems.intake;
 
 import org.littletonrobotics.junction.Logger;
 
-import static frc.robot.subsystems.intake.IntakeConstants.*;
 import frc.robot.devices.motor.Motor;
 import frc.robot.devices.motor.MotorConfig;
 import frc.robot.subsystems.SubsystemBase;
 
+import static frc.robot.subsystems.intake.IntakeConstants.*;
+
+// TODO: add methods for rollMotor | find values for PID/MM/etc | update Robot.java and SS.java
 public class Intake extends SubsystemBase<Intake.Command> {
 
     public enum Command {
         DISABLED,
         IDLE,
-        HOMING,
-        GO_TO_ANGLE,
+        TRAVEL,
         MANUAL,
     }
 
@@ -23,12 +24,11 @@ public class Intake extends SubsystemBase<Intake.Command> {
     }
 
     private static Intake instance;
-    private final Motor intakeDrivingMotor;
-    private final MotorConfig intakeDrivingMotor_config;
 
-    private double targetAngle = STOW_ANGLE;
-    private double targetVolts = IDLE_VOLTS;
-    private double targetVelocity = MOVING_VELOCITY;
+    private final Motor intakeMotor; // Controls the intake roller tubes
+    private final Motor rollMotor; // Controls the roll of the carriage 
+
+    private double targetAngle;
 
     public static Intake getInstance() {
         if (instance == null) {
@@ -40,89 +40,87 @@ public class Intake extends SubsystemBase<Intake.Command> {
 
     public Intake() {
         super("Intake");
-        this.intakeDrivingMotor_config = new MotorConfig(MOTOR_ID)
-                .withCanbus(CANBUS)
-                .withInverted(INVERTED)
-                .withFollower(FOLLOWER_ID, FOLLOWER_ALIGNMENT)
-                .withBrake(BRAKE)
-                .withPIDGains(kP, kI, kD, GRAVITY_TYPE)
-                .withFFGains(kS, kV, kA, kG)
-                .withMotionMagic(MM_CRUISE_VELOCITY_degps, MM_ACCELERATION_degps2, MM_JERK_degps3)
-                .withSim(SIM_MOTOR, SIM_GEARING, SIM_MOI_kgm2)
-                .withMeasurementUnit(MEASUREMENT_UNIT);
 
-        this.intakeDrivingMotor = new Motor("IntakeMotorPair", "intake", this.intakeDrivingMotor_config);
+        MotorConfig intakeMotorConfig = new MotorConfig(INTAKE_MOTOR_ID)
+            .withCanbus(INTAKE_MOTOR_CANBUS)
+            .withInverted(INTAKE_MOTOR_INVERTED)
+            .withFollower(INTAKE_MOTOR_FOLLOWER_ID, INTAKE_MOTOR_FOLLOWER_ALIGNMENT)
+            .withBrake(INTAKE_MOTOR_BRAKE)
+            .withPIDGains(INTAKE_MOTOR_KP, INTAKE_MOTOR_KI, INTAKE_MOTOR_KD, INTAKE_MOTOR_GRAVITY_TYPE)
+            .withFFGains(INTAKE_MOTOR_KS, INTAKE_MOTOR_KV, INTAKE_MOTOR_KA, INTAKE_MOTOR_KG)
+            .withMotionMagic(INTAKE_MOTOR_MM_CRUISE_VELOCITY_DEGPS, INTAKE_MOTOR_MM_ACCELERATION_DEGPS2, INTAKE_MOTOR_MM_JERK_DEGPS3)
+            .withSim(INTAKE_MOTOR_SIM_MOTOR, INTAKE_MOTOR_SIM_GEARING, INTAKE_MOTOR_SIM_MOI_KGM2)
+            .withMeasurementUnit(INTAKE_MOTOR_MEASUREMENT_UNIT);
+
+        MotorConfig rollMotorConfig = new MotorConfig(ROLL_MOTOR_ID)
+            .withCanbus(ROLL_MOTOR_CANBUS)
+            .withInverted(ROLL_MOTOR_INVERTED)
+            .withBrake(ROLL_MOTOR_BRAKE)
+            .withPIDGains(ROLL_MOTOR_KP, ROLL_MOTOR_KI, ROLL_MOTOR_KD, ROLL_MOTOR_GRAVITY_TYPE)
+            .withFFGains(ROLL_MOTOR_KS, ROLL_MOTOR_KV, ROLL_MOTOR_KA, ROLL_MOTOR_KG)
+            .withMotionMagic(ROLL_MOTOR_MM_CRUISE_VELOCITY_DEGPS, ROLL_MOTOR_MM_ACCELERATION_DEGPS2, ROLL_MOTOR_MM_JERK_DEGPS3)
+            .withSim(ROLL_MOTOR_SIM_MOTOR, ROLL_MOTOR_SIM_GEARING, ROLL_MOTOR_SIM_MOI_KGM2)
+            .withMeasurementUnit(ROLL_MOTOR_MEASUREMENT_UNIT);
+        
+        this.intakeMotor = new Motor("IntakeMotor", "intake", intakeMotorConfig);
+        this.rollMotor = new Motor("RollMotor", "intake", rollMotorConfig);
+
         setCommand(Command.IDLE);
     }
 
     public void inputPeriodic() {
-        intakeDrivingMotor.readInputs();
+        intakeMotor.readInputs();
+        rollMotor.readInputs();
     }
 
     public void handle() {
         switch(getCommand()) {
             case DISABLED:
-                intakeDrivingMotor.stop();
+                intakeMotor.stop();
                 break;
-            
             case IDLE:
-                intakeDrivingMotor.setVoltage(IDLE_VOLTS);
+                intakeMotor.setMotionMagic(targetAngle);
                 break;
-                
-            case HOMING:
-                break;
-            
             case MANUAL:
-                intakeDrivingMotor.setVoltage(TARGET_VOLTS);
+                intakeMotor.setVoltage(MANUAL_VOLTAGE_V);
                 break;
-
-            case GO_TO_ANGLE:
-                switch((TravelSubstate)getSubstate()) {
+            case TRAVEL:
+                switch ((TravelSubstate) getSubstate()) {
                     case MOVING:
-                        if(atTargetAngle(ANGLE_TOLERANCE_deg)) {
+                        if (atTargetAngle()) {
                             setSubstate(TravelSubstate.HOLDING);
                         }
-                        intakeDrivingMotor.setMotionMagic(targetAngle);
+                        intakeMotor.setMotionMagic(targetAngle);
                         break;
                     case HOLDING:
-                        if(!atTargetAngle(ANGLE_TOLERANCE_deg)) {
+                        if (!atTargetAngle()) {
                             setSubstate(TravelSubstate.MOVING);
                         }
-                        intakeDrivingMotor.setMotionMagic(targetAngle);
+                        intakeMotor.setMotionMagic(targetAngle);
                         break;
                 }
                 break;
         }
     }
 
-    public boolean atTargetAngle(double angle){
-        return Math.abs(getCurrentAngle() - targetAngle) < angle;
+    public boolean atTargetAngle(){
+        return Math.abs(getCurrentAngle() - targetAngle) <= ANGLE_TOLERANCE_DEG;
     }
 
     public double getCurrentAngle() {
-        return intakeDrivingMotor.getPosition();
+        return intakeMotor.getPosition();
     }
 
     public void setTargetAngle(double angle) {
         this.targetAngle = angle;
     }
 
-    public void goToVoltsManual(double inputVolts) {
-        setTargetVolts(inputVolts);
-        setCommand(Command.MANUAL);
-    }
-
-    public void goToAngle(double angle) {
+    public void travelTo(double angle) {
         setTargetAngle(angle);
-        setCommand(Command.GO_TO_ANGLE);
-    }
-
-    public void setTargetVolts(double inputtedVolts) {
-        this.targetVolts = inputtedVolts;
+        setCommand(Command.TRAVEL);
     }
 
     public void outputPeriodic() {
         Logger.recordOutput("Intake/Angle_deg", getCurrentAngle());
-        Logger.recordOutput("Intake/TargetVelocity", targetVelocity);
     }
 }

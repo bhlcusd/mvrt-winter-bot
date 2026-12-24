@@ -8,12 +8,12 @@ public class IntakeControls extends Controls {
     private Intake intake;
 
     public void update() {
-        if(OI.DR.getAButton()) {
-            intake.goToAngle(BUTTON_A_ANGLE_deg);
+        if (OI.DR.getAButton()) {
+            intake.travelTo(BUTTON_A_ANGLE_DEG);
         }
         
-        if(OI.DR.getBButton()) {
-            intake.goToAngle(STOW_ANGLE);
+        if (OI.DR.getBButton()) {
+            intake.travelTo(STOW_ANGLE_DEG);
         }
     }
 }
