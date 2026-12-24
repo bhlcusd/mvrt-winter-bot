@@ -27,6 +27,8 @@ import frc.robot.devices.controller.OI;
 import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.drive.Drive;
 import frc.robot.subsystems.obstacles.ObstacleAvoidance;
+import frc.robot.subsystems.arm.Arm;
+import frc.robot.subsystems.intake.Intake;
 import frc.robot.subsystems.tracking.Tracking;
 import frc.robot.subsystems.vision.Vision;
 import frc.robot.util.Controls;
@@ -58,6 +60,8 @@ public class Robot extends LoggedRobot {
     private Controls controls;
     private AutoSelector autoSelector;
     private Auto auto;
+    private Arm arm;
+    private Intake intake;
 
     @Override
     public void robotInit() {
@@ -142,6 +146,9 @@ public class Robot extends LoggedRobot {
         tracking.periodic();
         drive.periodic();
         vision.periodic();
+        arm.periodic();
+        intake.periodic();
+
         Logger.recordOutput("Practice/Pose1", new Pose2d(7.3, 2.12, new Rotation2d(0.0)));
         Logger.recordOutput("Practice/Pose2", new Pose2d(8.713, 2.12, new Rotation2d(0.0)));
 
@@ -231,6 +238,8 @@ public class Robot extends LoggedRobot {
         tracking = Tracking.getInstance();
         superstructure = SS.getInstance();
         autoSelector = new AutoSelector();
+        arm = Arm.getInstance();
+        intake = Intake.getInstance();
 
         // TODO: Add subsystem inits here
     }

@@ -122,7 +122,7 @@ public class Intake extends SubsystemBase<Intake.Command> {
     }
 
     public void outputPeriodic() {
-        Logger.recordOutput("Arm/Angle_deg", getCurrentAngle());
-        Logger.recordOutput("Arm2/TargetVelocity", targetVelocity);
+        Logger.recordOutput("Intake/Angle_deg", getCurrentAngle());
+        Logger.recordOutput("Intake/TargetVelocity", targetVelocity);
     }
 }
