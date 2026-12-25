@@ -7,35 +7,34 @@ import frc.robot.devices.motor.Motor;
 import frc.robot.devices.motor.MotorConfig;
 import frc.robot.subsystems.SubsystemBase; 
 
+// TODO: Add missing methods to interface between rotating or extending | find constant values | update Robot and SS
 public class Arm extends SubsystemBase<Arm.Command> {
 
     public enum Command {
         DISABLED,
         IDLE,
-        GO_TO_LENGTH,
-        HOMING, 
         MANUAL,
-        GO_TO_ANGLE // only for one of the motors
+        ROTATE,
+        EXTEND
     }
 
     public enum TravelSubstate {
         MOVING,
-        HOLDING,
-        EXTEND,
-        INPLACE
+        HOLDING
+    }
+
+    public enum Manual {
+        ROTATE,
+        EXTEND
     }
 
     private static Arm instance;
-    private final Motor armExtenderMotor; //Motor for when the arm extends
-    private final Motor armAngleMotor;  //Motor for when the entire hand changes angles
-    private final MotorConfig armExtenderMotor_config; 
-    private final MotorConfig armAngleMotor_config;
 
-    private double targetAngle = STOW_ANGLE;
-    private double targetVolts = TARGET_VOLTS;
-    private double idleVolts = IDLE_VOLTS;
-    private double targetVelocity = MOVING_VELOCITY;
-    private double targetLength = TARGET_LENGTH;
+    private final Motor rotateMotor;
+    private final Motor extendMotor;
+
+    private double targetAngle_deg;
+    private double targetLength_m;
 
     public static Arm getInstance() {
         if(instance == null) {
@@ -47,138 +46,129 @@ public class Arm extends SubsystemBase<Arm.Command> {
 
     public Arm() {
         super("Arm");
-        this.armExtenderMotor_config = new MotorConfig(MOTOR_ID)
-                .withCanbus(CANBUS)
-                .withInverted(INVERTED)
-                .withBrake(BRAKE)
-                .withFollower(FOLLOWER_ID, FOLLOWER_ALIGNMENT)
-                .withPIDGains(kP, kI, kD, GRAVITY_TYPE)
-                .withFFGains(kS, kV, kA, kG)
-                .withMotionMagic(MM_CRUISE_VELOCITY_degps, MM_ACCELERATION_degps2, MM_JERK_degps3)
-                .withSim(SIM_MOTOR, SIM_GEARING, SIM_MOI_kgm2)
-                .withMeasurementUnit(MEASUREMENT_UNIT2);
-        
-        this.armExtenderMotor = new Motor("ArmExtenderMotorPair", "arm", this.armExtenderMotor_config);
-        setCommand(Command.IDLE);
 
-        this.armAngleMotor_config = new MotorConfig(MOTOR_ID)
-                .withCanbus(CANBUS)
-                .withInverted(INVERTED)
-                .withBrake(BRAKE)
-                .withFollower(FOLLOWER_ID, FOLLOWER_ALIGNMENT)
-                .withPIDGains(kP, kI, kD, GRAVITY_TYPE)
-                .withFFGains(kS, kV, kA, kG)
-                .withMotionMagic(MM_CRUISE_VELOCITY_degps, MM_ACCELERATION_degps2, MM_JERK_degps3)
-                .withSim(SIM_MOTOR, SIM_GEARING, SIM_MOI_kgm2)
-                .withMeasurementUnit(MEASUREMENT_UNIT);
+        MotorConfig rotateMotorConfig = new MotorConfig(ROTATE_MOTOR_ID)
+                .withCanbus(ROTATE_MOTOR_CANBUS)
+                .withInverted(ROTATE_MOTOR_INVERTED)
+                .withBrake(ROTATE_MOTOR_BRAKE)
+                .withFollower(ROTATE_MOTOR_FOLLOWER_ID, ROTATE_MOTOR_FOLLOWER_ALIGNMENT)
+                .withPIDGains(ROTATE_MOTOR_KP, ROTATE_MOTOR_KI, ROTATE_MOTOR_KD, ROTATE_MOTOR_GRAVITY_TYPE)
+                .withFFGains(ROTATE_MOTOR_KS, ROTATE_MOTOR_KV, ROTATE_MOTOR_KA, ROTATE_MOTOR_KG)
+                .withMotionMagic(ROTATE_MOTOR_MM_CRUISE_VELOCITY_DEGPS, ROTATE_MOTOR_MM_ACCELERATION_DEGPS2, ROTATE_MOTOR_MM_JERK_DEGPS3)
+                .withSim(ROTATE_MOTOR_SIM_MOTOR, ROTATE_MOTOR_SIM_GEARING, ROTATE_MOTOR_SIM_MOI_KGM2)
+                .withMeasurementUnit(ROTATE_MOTOR_MEASUREMENT_UNIT);
         
-        this.armAngleMotor = new Motor("ArmAngleMotorPair", "arm", this.armAngleMotor_config);
+        MotorConfig extendMotorConfig = new MotorConfig(EXTEND_MOTOR_ID)
+                .withCanbus(EXTEND_MOTOR_CANBUS)
+                .withInverted(EXTEND_MOTOR_INVERTED)
+                .withBrake(EXTEND_MOTOR_BRAKE)
+                .withFollower(EXTEND_MOTOR_FOLLOWER_ID, EXTEND_MOTOR_FOLLOWER_ALIGNMENT)
+                .withPIDGains(EXTEND_MOTOR_KP, EXTEND_MOTOR_KI, EXTEND_MOTOR_KD, EXTEND_MOTOR_GRAVITY_TYPE)
+                .withFFGains(EXTEND_MOTOR_KS, EXTEND_MOTOR_KV, EXTEND_MOTOR_KA, EXTEND_MOTOR_KG)
+                .withMotionMagic(EXTEND_MOTOR_MM_CRUISE_VELOCITY_MPS, EXTEND_MOTOR_MM_ACCELERATION_MPS2, EXTEND_MOTOR_MM_JERK_MPS3)
+                .withSim(EXTEND_MOTOR_SIM_MOTOR, EXTEND_MOTOR_SIM_GEARING, EXTEND_MOTOR_SIM_MOI_KGM2)
+                .withMeasurementUnit(EXTEND_MOTOR_MEASUREMENT_UNIT);
+        
+        this.rotateMotor = new Motor("RotateMotorPair", "arm", rotateMotorConfig);
+        this.extendMotor = new Motor("ExtendMotorPair", "arm", extendMotorConfig);
+
         setCommand(Command.IDLE);
     }
 
     public void inputPeriodic() {
-        armExtenderMotor.readInputs();
-        armAngleMotor.readInputs();
+        extendMotor.readInputs();
+        rotateMotor.readInputs();
     }
 
     public void handle() {
         switch(getCommand()) {
             case DISABLED:
-                armExtenderMotor.stop();
-                armAngleMotor.stop();
+                extendMotor.stop();
+                rotateMotor.stop();
                 break;
             case IDLE:
-                armAngleMotor.setVoltage(idleVolts);
-                armExtenderMotor.setVoltage(idleVolts);
-                break;
-            case HOMING:
+                rotateMotor.setMotionMagic(targetAngle_deg);
+                extendMotor.setMotionMagic(targetLength_m);
                 break;
             case MANUAL: 
-                armAngleMotor.setVoltage(targetVolts);
-                armExtenderMotor.setVoltage(targetVolts);
+                rotateMotor.setVoltage(ROTATE_MOTOR_MANUAL_VOLTAGE_V);
+                extendMotor.setVoltage(EXTEND_MOTOR_MANUAL_VOLTAGE_V);
                 break;
-            case GO_TO_ANGLE: //only for the motor that goes up and down
-                switch((TravelSubstate)getSubstate()) {
+            case ROTATE: //only for the motor that goes up and down
+                switch ((TravelSubstate) getSubstate()) {
                     case MOVING:
-                        if(atTargetAngle(ANGLE_TOLERANCE_deg)) {
+                        if (atTargetAngle()) {
                             setSubstate(TravelSubstate.HOLDING);
                         }
-                        armAngleMotor.setMotionMagic(targetAngle);
+                        rotateMotor.setMotionMagic(targetAngle_deg);
                         break;
                     case HOLDING:
-                        if(!atTargetAngle(ANGLE_TOLERANCE_deg)) {
+                        if (!atTargetAngle()) {
                             setSubstate(TravelSubstate.MOVING);
                         }
-                        armAngleMotor.setMotionMagic(targetAngle);
+                        rotateMotor.setMotionMagic(targetAngle_deg);
                         break;
                 }
                 break;
-            case GO_TO_LENGTH: //only for the motor that extends
-                switch((TravelSubstate)getSubstate()) {
-                    case EXTEND:
-                        if(atTargetLength(LENGTH_TOLERANCE_m)) {
-                            setSubstate(TravelSubstate.INPLACE);
+            case EXTEND: //only for the motor that extends
+                switch ((TravelSubstate) getSubstate()) {
+                    case MOVING:
+                        if (atTargetLength()) {
+                            setSubstate(TravelSubstate.HOLDING);
                         }
-                        armExtenderMotor.setMotionMagic(targetLength);
+                        extendMotor.setMotionMagic(targetLength_m);
                         break;
-                    case INPLACE:
-                        if(!atTargetLength(LENGTH_TOLERANCE_m)) {
-                            setSubstate(TravelSubstate.INPLACE);
+                    case HOLDING:
+                        if (!atTargetLength()) {
+                            setSubstate(TravelSubstate.HOLDING);
                         }
-                        armExtenderMotor.setMotionMagic(targetLength);
+                        extendMotor.setMotionMagic(targetLength_m);
                         break;
                 }
                 break;
         }
     }
 
-    public boolean atTargetAngle(double angle) {
-        return Math.abs(getCurrentAngle() - targetAngle) < angle;
+    public boolean atTargetAngle() {
+        return Math.abs(getCurrentAngle() - targetAngle_deg) < ANGLE_TOLERANCE_DEG;
     }
 
-    public boolean atTargetLength(double length) {
-        return Math.abs(getCurrentLength() - targetLength) < length;
+    public boolean atTargetLength() {
+        return Math.abs(getCurrentLength() - targetLength_m) < LENGTH_TOLERANCE_M;
     }
 
     public double getCurrentLength() {
-        return armExtenderMotor.getPosition();
+        return extendMotor.getPosition();
     }
  
     public double getCurrentAngle() {
-        return armAngleMotor.getPosition(); 
+        return rotateMotor.getPosition(); 
     }
 
-    public void setTargetAngle(double angle) {
-        this.targetAngle = angle;
+    public void setTargetAngle(double targetAngle) {
+        this.targetAngle_deg = targetAngle;
     }
 
-    public void setTargetLength(double length) {
-        this.targetLength = length;
+    public void setTargetLength(double targetLength) {
+        this.targetLength_m = targetLength;
     }
 
-    public void goToAngle(double angle) {
+    public void rotateTo(double angle) {
         setTargetAngle(angle);
-        setCommand(Command.GO_TO_ANGLE);
+        setCommand(Command.ROTATE);
     }
 
-    public void goToLength(double length) {
+    public void extendTo(double length) {
         setTargetLength(length);
-        setCommand(Command.GO_TO_LENGTH);
+        setCommand(Command.EXTEND);
     }
  
-    public void goToVoltsManual(double valueVolts) {
-        setTargetVolts(valueVolts);
+    public void manualRotate() {
         setCommand(Command.MANUAL);
-    }
-
-    public void setTargetVolts(double valueVolts) {
-        this.targetVolts = valueVolts;
     }
 
     public void outputPeriodic() {
         Logger.recordOutput("Extender/Angle_deg", getCurrentAngle());
-        Logger.recordOutput("Extender/TargetVelocity", targetVelocity);
         Logger.recordOutput("AngleArm/Angle_deg", getCurrentLength());
-        Logger.recordOutput("AngleArm/TargetVelocity", targetVelocity);
     }
 }
