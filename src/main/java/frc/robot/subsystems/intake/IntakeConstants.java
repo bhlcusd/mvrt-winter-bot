@@ -30,7 +30,7 @@ public final class IntakeConstants {
     public static final double INTAKE_MOTOR_KP = 10.0;
     public static final double INTAKE_MOTOR_KI = 0.0;
     public static final double INTAKE_MOTOR_KD = 2.0;
-    public static final GravityType INTAKE_MOTOR_GRAVITY_TYPE = GravityType.INTAKE;
+    public static final GravityType INTAKE_MOTOR_GRAVITY_TYPE = GravityType.NONE;
 
     public static final double INTAKE_MOTOR_MM_CRUISE_VELOCITY_DEGPS = 90.0;
     public static final double INTAKE_MOTOR_MM_ACCELERATION_DEGPS2 = 180.0;
@@ -54,7 +54,7 @@ public final class IntakeConstants {
     public static final double ROLL_MOTOR_KP = 10.0;
     public static final double ROLL_MOTOR_KI = 0.0;
     public static final double ROLL_MOTOR_KD = 2.0;
-    public static final GravityType ROLL_MOTOR_GRAVITY_TYPE = GravityType.INTAKE;
+    public static final GravityType ROLL_MOTOR_GRAVITY_TYPE = GravityType.NONE;
 
     public static final double ROLL_MOTOR_MM_CRUISE_VELOCITY_DEGPS = 90.0;
     public static final double ROLL_MOTOR_MM_ACCELERATION_DEGPS2 = 180.0;
