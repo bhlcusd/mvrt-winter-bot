@@ -25,7 +25,7 @@ public final class ArmConstants {
 
     // Rotate
     public static final MeasurementUnit ROTATE_MOTOR_MEASUREMENT_UNIT = MeasurementUnit.DEGREES;
-    public static final GravityType ROTATE_MOTOR_GRAVITY_TYPE = GravityType.INTAKE;
+    public static final GravityType ROTATE_MOTOR_GRAVITY_TYPE = GravityType.ARM;
 
     public static final double ROTATE_MOTOR_KS = 0.0;
     public static final double ROTATE_MOTOR_KV = 0.0;
@@ -53,7 +53,7 @@ public final class ArmConstants {
 
     // Extend
     public static final MeasurementUnit EXTEND_MOTOR_MEASUREMENT_UNIT = MeasurementUnit.METERS;
-    public static final GravityType EXTEND_MOTOR_GRAVITY_TYPE = GravityType.INTAKE;
+    public static final GravityType EXTEND_MOTOR_GRAVITY_TYPE = GravityType.ELEVATOR;
 
     public static final double EXTEND_MOTOR_KS = 0.0;
     public static final double EXTEND_MOTOR_KV = 0.0;
