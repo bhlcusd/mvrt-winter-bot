@@ -9,7 +9,7 @@ import frc.robot.devices.motor.Motor;
 import frc.robot.devices.motor.MotorConfig;
 import frc.robot.subsystems.SubsystemBase; 
 
-// TODO: Add missing methods to interface between rotating or extending | find constant values | update Robot and SS
+// TODO: find constant values for PID and MM | update Robot and SS
 public class Arm extends SubsystemBase<Arm.Command> {
 
     public enum Command {
@@ -41,10 +41,10 @@ public class Arm extends SubsystemBase<Arm.Command> {
     private double targetLength_m;
 
     public static Arm getInstance() {
-        if(instance == null) {
+        if (instance == null) {
             instance = new Arm();
-            System.out.println("Arm initialized");
         }
+
         return instance;
     }
 
@@ -118,12 +118,14 @@ public class Arm extends SubsystemBase<Arm.Command> {
                         if (atTargetAngle()) {
                             setSubstate(TravelSubstate.HOLDING);
                         }
+
                         rotateMotor.setMotionMagic(targetAngle_deg);
                         break;
                     case HOLDING:
                         if (!atTargetAngle()) {
                             setSubstate(TravelSubstate.MOVING);
                         }
+
                         rotateMotor.setMotionMagic(targetAngle_deg);
                         break;
                 }
@@ -134,12 +136,14 @@ public class Arm extends SubsystemBase<Arm.Command> {
                         if (atTargetLength()) {
                             setSubstate(TravelSubstate.HOLDING);
                         }
+
                         extendMotor.setMotionMagic(targetLength_m);
                         break;
                     case HOLDING:
                         if (!atTargetLength()) {
                             setSubstate(TravelSubstate.HOLDING);
                         }
+
                         extendMotor.setMotionMagic(targetLength_m);
                         break;
                 }
