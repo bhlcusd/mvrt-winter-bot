@@ -3,6 +3,8 @@ package frc.robot.subsystems.intake;
 import org.littletonrobotics.junction.Logger;
 
 import edu.wpi.first.wpilibj.util.Color8Bit;
+import frc.robot.application.superstructure.SS.ManualType;
+import frc.robot.application.superstructure.SS.ScoreType;
 import frc.robot.devices.motor.Motor;
 import frc.robot.devices.motor.MotorConfig;
 import frc.robot.subsystems.SubsystemBase;
@@ -13,13 +15,14 @@ import static frc.robot.subsystems.intake.IntakeConstants.*;
 public class Intake extends SubsystemBase<Intake.Command> {
 
     public enum Command {
-        DISABLED,
+        DISABLE,
         IDLE,
+        STOW,
         TRAVEL,
         MANUAL,
     }
 
-    public enum TravelSubstate {
+    public enum Travel {
         MOVING,
         HOLDING
     }
@@ -31,7 +34,8 @@ public class Intake extends SubsystemBase<Intake.Command> {
 
     private final Intake2d intake2d = new Intake2d("Intake2d", new Color8Bit(0, 255, 0));
 
-    private double targetAngle;
+    private double targetAngle_deg;
+    public double manualVolts_v;
 
     public static Intake getInstance() {
         if (instance == null) {
@@ -90,30 +94,37 @@ public class Intake extends SubsystemBase<Intake.Command> {
     @Override
     public void handle() {
         switch(getCommand()) {
-            case DISABLED:
+            case DISABLE:
                 intakeMotor.stop();
                 break;
             case IDLE:
-                intakeMotor.setMotionMagic(targetAngle);
+                intakeMotor.setMotionMagic(targetAngle_deg);
+                break;
+            case STOW:
+                intakeMotor.setMotionMagic(STOW_ANGLE_DEG);
                 break;
             case MANUAL:
-                intakeMotor.setVoltage(MANUAL_VOLTAGE_V);
+                intakeMotor.setVoltage(manualVolts_v);
                 break;
             case TRAVEL:
-                switch ((TravelSubstate) getSubstate()) {
+                if (firstLoop()) {
+                    setSubstate(Travel.MOVING);
+                }
+
+                switch ((Travel) getSubstate()) {
                     case MOVING:
                         if (atTargetAngle()) {
-                            setSubstate(TravelSubstate.HOLDING);
+                            setSubstate(Travel.HOLDING);
                         }
 
-                        intakeMotor.setMotionMagic(targetAngle);
+                        intakeMotor.setMotionMagic(targetAngle_deg);
                         break;
                     case HOLDING:
                         if (!atTargetAngle()) {
-                            setSubstate(TravelSubstate.MOVING);
+                            setSubstate(Travel.MOVING);
                         }
 
-                        intakeMotor.setMotionMagic(targetAngle);
+                        intakeMotor.setMotionMagic(targetAngle_deg);
                         break;
                 }
 
@@ -122,7 +133,7 @@ public class Intake extends SubsystemBase<Intake.Command> {
     }
 
     public boolean atTargetAngle(){
-        return Math.abs(getRollAngle() - targetAngle) <= ANGLE_TOLERANCE_DEG;
+        return Math.abs(getRollAngle() - targetAngle_deg) <= ANGLE_TOLERANCE_DEG;
     }
 
     public double getRollAngle() {
@@ -130,7 +141,21 @@ public class Intake extends SubsystemBase<Intake.Command> {
     }
 
     public void setTargetAngle(double angle) {
-        this.targetAngle = angle;
+        this.targetAngle_deg = angle;
+    }
+
+    // Interface methods
+
+    public void disable() {
+        setCommand(Command.DISABLE);
+    }
+
+    public void idle() {
+        setCommand(Command.IDLE);
+    }
+
+    public void stow() {
+        setCommand(Command.STOW);
     }
 
     public void travelTo(double angle) {
@@ -144,5 +169,34 @@ public class Intake extends SubsystemBase<Intake.Command> {
 
     public void stopIntake() {
         intakeMotor.stop();
+    }
+
+    public void manual(ManualType type) {
+        // Change depending on type\
+        switch (type) {
+            case UP:
+                manualVolts_v = MANUAL_HIGH_VOLTS;
+                break;
+            case DOWN:
+                manualVolts_v = -MANUAL_HIGH_VOLTS;
+                break;
+            default:
+                throw new IllegalArgumentException("invalid type: " + type);
+        }
+
+        setCommand(Command.MANUAL);
+    }
+
+    public void score(ScoreType score) {
+        switch (score) {
+            case LOW:
+                break;
+            case MED:
+                break;
+            case HIGH:
+                break;
+            default:
+                throw new IllegalArgumentException("invalid type: " + score);
+        }
     }
 }

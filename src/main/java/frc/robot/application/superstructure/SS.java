@@ -1,7 +1,7 @@
 package frc.robot.application.superstructure;
 
 import frc.robot.subsystems.SubsystemBase;
-import frc.robot.subsystems.drive.Drive;
+import frc.robot.subsystems.intake.Intake;
 
 import java.util.EnumSet;
 
@@ -10,8 +10,8 @@ import org.littletonrobotics.junction.Logger;
 public class SS extends SubsystemBase<SS.Command> {
 
     public enum Flag {
-        HOME,
         SCORE_LOW,
+        SCORE_MED,
         SCORE_HIGH,
         MANUAL_UP,
         MANUAL_DOWN
@@ -19,17 +19,30 @@ public class SS extends SubsystemBase<SS.Command> {
 
     public enum Command {
         IDLE,
-        HOMING,
+        MANUAL,
         STOWING,
-        SCORING,
-        MANUAL
+        SCORING
+    }
+
+    public enum ManualType {
+        UP,
+        DOWN
+    }
+
+    public enum ScoreType {
+        LOW,
+        MED,
+        HIGH
     }
 
     private static SS instance;
 
     private final EnumSet<Flag> flags = EnumSet.noneOf(Flag.class);
 
-    private final Drive drive;
+    private final Intake intake;
+
+    private ManualType manual;
+    private ScoreType score;
 
     public static SS getInstance() {
         if (instance == null) {
@@ -40,10 +53,61 @@ public class SS extends SubsystemBase<SS.Command> {
 
     private SS() {
         super("Superstructure");
-        drive = Drive.getInstance();
+
+        intake = Intake.getInstance();
+
         setCommand(Command.IDLE);
     }
 
+    @Override
+    public void inputPeriodic() {
+        
+    }
+
+    @Override
+    public void handle() {
+        if (has(Flag.MANUAL_DOWN) || has(Flag.MANUAL_UP)) {
+            manual = has(Flag.MANUAL_DOWN) ? ManualType.DOWN : ManualType.UP;
+            setCommand(Command.MANUAL);
+        } else if (has(Flag.SCORE_HIGH) || has(Flag.SCORE_MED) || has(Flag.SCORE_LOW)) {
+            if (has(Flag.SCORE_HIGH)) {
+                score = ScoreType.HIGH;
+            } else if (has(Flag.SCORE_MED)) {
+                score = ScoreType.MED;
+            } else if (has(Flag.SCORE_LOW)) {
+                score = ScoreType.LOW;
+            }
+
+            setCommand(Command.SCORING);
+        } else {
+            setCommand(Command.STOWING);
+        }
+
+        switch (getCommand()) {
+            case IDLE:
+                intake.idle();
+                break;
+            case STOWING:
+                intake.stow();
+                break;
+            case MANUAL:
+                intake.manual(manual);
+                break;
+            case SCORING:
+                intake.score(score);
+                break;
+            default:
+                throw new IllegalArgumentException("invalid command: " + getCommand());
+        }
+    }
+
+    @Override
+    public void outputPeriodic() {
+        String[] active = flags.stream().map(Enum::name).toArray(String[]::new);
+        Logger.recordOutput(scope() + "/Flags", active);
+    }
+
+    // Flags
 
     public void enable(Flag flag) {
         flags.add(flag);
@@ -67,21 +131,5 @@ public class SS extends SubsystemBase<SS.Command> {
 
     public boolean has(Flag flag) {
         return flags.contains(flag);
-    }
-
-    @Override
-    public void inputPeriodic() {
-        
-    }
-
-    @Override
-    public void handle() {
-        
-    }
-
-    @Override
-    public void outputPeriodic() {
-        String[] active = flags.stream().map(Enum::name).toArray(String[]::new);
-        Logger.recordOutput(scope() + "/Flags", active);
     }
 }

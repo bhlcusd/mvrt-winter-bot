@@ -49,7 +49,6 @@ public class ControlScheme extends Controls{
             drive.setOverride(PathingOverride.NONE);
         }
 
-        ss.set(Flag.HOME, OI.DR.getBackButton());
         ss.set(Flag.MANUAL_UP, OI.DR.getAButton());
         ss.set(Flag.MANUAL_DOWN, OI.DR.getBButton());
         ss.set(Flag.SCORE_LOW, OI.DR.getXButton());

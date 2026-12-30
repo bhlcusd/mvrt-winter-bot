@@ -9,11 +9,15 @@ public final class IntakeConstants {
 
     private IntakeConstants() {}
 
+    // Controls
+    public static final double MANUAL_LOW_VOLTS = 10;
+    public static final double MANUAL_MED_VOLTS = 20;
+    public static final double MANUAL_HIGH_VOLTS = 30;
+
     // Intake
     public static final double STOW_ANGLE_DEG = 0.0;
     public static final double BUTTON_A_ANGLE_DEG = 80.0;
     public static final double ANGLE_TOLERANCE_DEG = 0.5;
-    public static final double MANUAL_VOLTAGE_V = 10.0;
     public static final double MOVING_VELOCITY_DEGPS = 10.0;
 
     public static final int INTAKE_MOTOR_ID = 0;
