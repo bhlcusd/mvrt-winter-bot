@@ -15,6 +15,8 @@ public final class ArmConstants {
     public static final double IDLE_VOLTAGE_V = 0.0;
     public static final double TARGET_VOLTAGE_V = 10.0;
     public static final double ANGLE_TOLERANCE_DEG = 0.5;
+
+    public static final double STOW_LENGTH_M = 1;
     public static final double TARGET_LENGTH_M = 12.0;
     public static final double LENGTH_TOLERANCE_M = 0.5;
     

@@ -13,7 +13,6 @@
 
 package frc.robot;
 
-
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.wpilibj.Threads;
@@ -44,7 +43,6 @@ import org.littletonrobotics.junction.wpilog.WPILOGWriter;
 import com.ctre.phoenix6.swerve.SwerveModuleConstants;
 import com.ctre.phoenix6.swerve.SwerveModuleConstants.DriveMotorArrangement;
 import com.ctre.phoenix6.swerve.SwerveModuleConstants.SteerMotorArrangement;
-
 
 public class Robot extends LoggedRobot {
     private static final int THREAD_PRIORITY_CRITICAL = 99;
@@ -97,7 +95,6 @@ public class Robot extends LoggedRobot {
                 Logger.setReplaySource(new WPILOGReader(logPath));
                 Logger.addDataReceiver(new WPILOGWriter(LogFileUtil.addPathSuffix(logPath, "_sim")));
                 break;
-
         }
 
         // Logs PDH/PDP voltage, total current and per-channel currents (auto-detects module type/ID).
@@ -126,7 +123,6 @@ public class Robot extends LoggedRobot {
         if (Constants.currentMode == Constants.Mode.SIM) {
             drive.resetGyroAndPose(0.0, SIM_START_POSE);
         }
-        
     }
 
     @Override
@@ -136,9 +132,11 @@ public class Robot extends LoggedRobot {
         if (DriverStation.isTeleopEnabled()) {
             controls.update();
         }
+
         if (DriverStation.isAutonomous() && auto != null) {
             auto.periodic();
         }
+
         superstructure.periodic();
         obstacles.periodic();
         tracking.periodic();
@@ -166,12 +164,15 @@ public class Robot extends LoggedRobot {
         if (OI.DR.getAButtonPressed()) {
             autoSelector.nextAuto();
         }
+
         if (OI.DR.getXButtonPressed()) {
             autoSelector.toggleHitCorrection();
         }
+
         if (OI.DR.getYButtonPressed()) {
             autoSelector.toggleAntiBeach();
         }
+
     }
 
     @Override
@@ -201,6 +202,7 @@ public class Robot extends LoggedRobot {
         if (auto != null) {
             auto.stop();
         }
+
         vision.enable();
         controls.init();
     }
@@ -224,7 +226,6 @@ public class Robot extends LoggedRobot {
     @Override
     public void simulationPeriodic() {
     }
-
     
     public void instantiateSubsystems() {
         obstacles = ObstacleAvoidance.getInstance();

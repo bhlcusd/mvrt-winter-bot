@@ -5,6 +5,9 @@ import org.littletonrobotics.junction.Logger;
 import edu.wpi.first.wpilibj.util.Color8Bit;
 
 import static frc.robot.subsystems.arm.ArmConstants.*;
+
+import frc.robot.application.superstructure.SS.ManualType;
+import frc.robot.application.superstructure.SS.ScoreType;
 import frc.robot.devices.motor.Motor;
 import frc.robot.devices.motor.MotorConfig;
 import frc.robot.subsystems.SubsystemBase; 
@@ -15,12 +18,13 @@ public class Arm extends SubsystemBase<Arm.Command> {
     public enum Command {
         DISABLED,
         IDLE,
+        STOW,
         MANUAL,
         ROTATE,
         EXTEND
     }
 
-    public enum TravelSubstate {
+    public enum Travel {
         MOVING,
         HOLDING
     }
@@ -108,46 +112,60 @@ public class Arm extends SubsystemBase<Arm.Command> {
                 rotateMotor.setMotionMagic(targetAngle_deg);
                 extendMotor.setMotionMagic(targetLength_m);
                 break;
+            case STOW:
+                rotateMotor.setMotionMagic(STOW_ANGLE_DEG);
+                extendMotor.setMotionMagic(STOW_LENGTH_M);
+                break;
             case MANUAL: 
                 rotateMotor.setVoltage(ROTATE_MOTOR_MANUAL_VOLTAGE_V);
                 extendMotor.setVoltage(EXTEND_MOTOR_MANUAL_VOLTAGE_V);
                 break;
-            case ROTATE: // only for the motor that goes up and down
-                switch ((TravelSubstate) getSubstate()) {
+            case ROTATE: // rotates the entire arm-elevator + intake
+                if (firstLoop()) {
+                    setSubstate(Travel.MOVING);
+                }
+            
+                switch ((Travel) getSubstate()) {
                     case MOVING:
                         if (atTargetAngle()) {
-                            setSubstate(TravelSubstate.HOLDING);
+                            setSubstate(Travel.HOLDING);
                         }
 
                         rotateMotor.setMotionMagic(targetAngle_deg);
                         break;
                     case HOLDING:
                         if (!atTargetAngle()) {
-                            setSubstate(TravelSubstate.MOVING);
+                            setSubstate(Travel.MOVING);
                         }
 
                         rotateMotor.setMotionMagic(targetAngle_deg);
                         break;
                 }
                 break;
-            case EXTEND: // only for the motor that extends
-                switch ((TravelSubstate) getSubstate()) {
+            case EXTEND: // extends the elevator inside arm
+                if (firstLoop()) {
+                    setSubstate(Travel.MOVING);
+                }
+
+                switch ((Travel) getSubstate()) {
                     case MOVING:
                         if (atTargetLength()) {
-                            setSubstate(TravelSubstate.HOLDING);
+                            setSubstate(Travel.HOLDING);
                         }
 
                         extendMotor.setMotionMagic(targetLength_m);
                         break;
                     case HOLDING:
                         if (!atTargetLength()) {
-                            setSubstate(TravelSubstate.HOLDING);
+                            setSubstate(Travel.HOLDING);
                         }
 
                         extendMotor.setMotionMagic(targetLength_m);
                         break;
                 }
                 break;
+            default:
+                throw new IllegalArgumentException("invalid command: " + getCommand());
         }
     }
 
@@ -175,6 +193,20 @@ public class Arm extends SubsystemBase<Arm.Command> {
         this.targetLength_m = targetLength;
     }
 
+    // Interface methods
+
+    public void disable() {
+        setCommand(Command.DISABLED);
+    }
+
+    public void idle() {
+        setCommand(Command.IDLE);
+    }
+
+    public void stow() {
+        setCommand(Command.STOW);
+    }
+
     public void rotateTo(double angle) {
         setTargetAngle(angle);
         setCommand(Command.ROTATE);
@@ -185,7 +217,31 @@ public class Arm extends SubsystemBase<Arm.Command> {
         setCommand(Command.EXTEND);
     }
  
-    public void manualRotate() {
+    public void manual(ManualType type) {
+        // Retrieve manual values based on type
+        switch (type) {
+            case UP:
+                break;
+            case DOWN:
+                break;
+            default:
+                throw new IllegalArgumentException("invalid type" + type);
+        }
+        
         setCommand(Command.MANUAL);
+    }
+
+    public void score(ScoreType type) {
+        // Handle scoring positions here by calling rotateTo/extendTo
+        switch (type) {
+            case HIGH:
+                break;
+            case MED:
+                break;
+            case LOW:
+                break;
+            default:
+                throw new IllegalArgumentException("invalid type: " + type);
+        }
     }
 }
