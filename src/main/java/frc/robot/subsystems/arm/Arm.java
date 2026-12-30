@@ -2,6 +2,8 @@ package frc.robot.subsystems.arm;
 
 import org.littletonrobotics.junction.Logger;
 
+import edu.wpi.first.wpilibj.util.Color8Bit;
+
 import static frc.robot.subsystems.arm.ArmConstants.*;
 import frc.robot.devices.motor.Motor;
 import frc.robot.devices.motor.MotorConfig;
@@ -32,6 +34,8 @@ public class Arm extends SubsystemBase<Arm.Command> {
 
     private final Motor rotateMotor;
     private final Motor extendMotor;
+
+    private final Arm2d arm2d = new Arm2d("Arm2d", new Color8Bit(255, 0, 0));
 
     private double targetAngle_deg;
     private double targetLength_m;
@@ -75,11 +79,25 @@ public class Arm extends SubsystemBase<Arm.Command> {
         setCommand(Command.IDLE);
     }
 
+    @Override
     public void inputPeriodic() {
         extendMotor.readInputs();
         rotateMotor.readInputs();
     }
 
+    @Override
+    public void outputPeriodic() {
+        arm2d.setArmAngle(getCurrentAngle());
+        arm2d.setArmLength(getCurrentLength());
+        arm2d.periodic();
+
+        Logger.recordOutput("Arm/Angle_deg", getCurrentAngle());
+        Logger.recordOutput("Arm/AngleVelocity_degps", rotateMotor.getVelocity());
+        Logger.recordOutput("Arm/Length_m", getCurrentLength());
+        Logger.recordOutput("Arm/LengthVelocity_mps", extendMotor.getVelocity());
+    }
+
+    @Override
     public void handle() {
         switch(getCommand()) {
             case DISABLED:
@@ -94,7 +112,7 @@ public class Arm extends SubsystemBase<Arm.Command> {
                 rotateMotor.setVoltage(ROTATE_MOTOR_MANUAL_VOLTAGE_V);
                 extendMotor.setVoltage(EXTEND_MOTOR_MANUAL_VOLTAGE_V);
                 break;
-            case ROTATE: //only for the motor that goes up and down
+            case ROTATE: // only for the motor that goes up and down
                 switch ((TravelSubstate) getSubstate()) {
                     case MOVING:
                         if (atTargetAngle()) {
@@ -110,7 +128,7 @@ public class Arm extends SubsystemBase<Arm.Command> {
                         break;
                 }
                 break;
-            case EXTEND: //only for the motor that extends
+            case EXTEND: // only for the motor that extends
                 switch ((TravelSubstate) getSubstate()) {
                     case MOVING:
                         if (atTargetLength()) {
@@ -165,10 +183,5 @@ public class Arm extends SubsystemBase<Arm.Command> {
  
     public void manualRotate() {
         setCommand(Command.MANUAL);
-    }
-
-    public void outputPeriodic() {
-        Logger.recordOutput("Extender/Angle_deg", getCurrentAngle());
-        Logger.recordOutput("AngleArm/Angle_deg", getCurrentLength());
     }
 }

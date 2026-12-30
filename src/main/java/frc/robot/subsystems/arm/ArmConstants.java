@@ -78,4 +78,11 @@ public final class ArmConstants {
     public static final double EXTEND_MOTOR_SIM_MOI_KGM2 = 0.05;
 
     public static final double EXTEND_MOTOR_MANUAL_VOLTAGE_V = 10;
+
+    // Arm2d
+    public static final double VISUALIZER_WIDTH = 10;
+    public static final double VISUALIZER_HEIGHT = 10;
+    public static final double LINE_WIDTH = 2;
+    public static final double ARM_LENGTH = 5;
+    public static final double ARM_ANGLE = 0;
 }
