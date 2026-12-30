@@ -36,8 +36,8 @@ public class Intake extends SubsystemBase<Intake.Command> {
     public static Intake getInstance() {
         if (instance == null) {
             instance = new Intake();
-            System.out.println("Intake initialized.");
         }
+        
         return instance;
     }
 
@@ -105,15 +105,18 @@ public class Intake extends SubsystemBase<Intake.Command> {
                         if (atTargetAngle()) {
                             setSubstate(TravelSubstate.HOLDING);
                         }
+
                         intakeMotor.setMotionMagic(targetAngle);
                         break;
                     case HOLDING:
                         if (!atTargetAngle()) {
                             setSubstate(TravelSubstate.MOVING);
                         }
+
                         intakeMotor.setMotionMagic(targetAngle);
                         break;
                 }
+
                 break;
         }
     }
