@@ -64,4 +64,14 @@ public final class IntakeConstants {
     public static final DCMotor ROLL_MOTOR_SIM_MOTOR = DCMotor.getKrakenX60Foc(1);
     public static final double ROLL_MOTOR_SIM_GEARING = 70.0;
     public static final double ROLL_MOTOR_SIM_MOI_KGM2 = 0.05;
+
+    // Intake2d
+    public static final int VISUALIZER_WIDTH = 10;
+    public static final int VISUALIZER_HEIGHT = 10;
+    public static final double LINE_WIDTH = 2;
+    public static final double INTAKE_LENGTH = 6;
+    public static final double INTAKE_ANGLE = 90;
+    public static final double ROLL_LENGTH = 3;
+    public static final double ROLL_ANGLE = 0;
+
 }

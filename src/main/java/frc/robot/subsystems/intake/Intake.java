@@ -2,13 +2,14 @@ package frc.robot.subsystems.intake;
 
 import org.littletonrobotics.junction.Logger;
 
+import edu.wpi.first.wpilibj.util.Color8Bit;
 import frc.robot.devices.motor.Motor;
 import frc.robot.devices.motor.MotorConfig;
 import frc.robot.subsystems.SubsystemBase;
 
 import static frc.robot.subsystems.intake.IntakeConstants.*;
 
-// TODO: add methods for rollMotor | find values for PID/MM/etc | update Robot.java and SS.java
+// TODO: find values for PID/MM/etc | update Robot.java and SS.java
 public class Intake extends SubsystemBase<Intake.Command> {
 
     public enum Command {
@@ -27,6 +28,8 @@ public class Intake extends SubsystemBase<Intake.Command> {
 
     private final Motor intakeMotor; // Controls the intake roller tubes
     private final Motor rollMotor; // Controls the roll of the carriage 
+
+    private final Intake2d intake2d = new Intake2d("Intake2d", new Color8Bit(0, 255, 0));
 
     private double targetAngle;
 
@@ -68,11 +71,23 @@ public class Intake extends SubsystemBase<Intake.Command> {
         setCommand(Command.IDLE);
     }
 
+    @Override
     public void inputPeriodic() {
         intakeMotor.readInputs();
         rollMotor.readInputs();
     }
 
+    @Override
+    public void outputPeriodic() {
+        intake2d.setIntakeAngle(intakeMotor.getPosition());
+        intake2d.setRollAngle(getRollAngle());
+        intake2d.periodic();
+
+        Logger.recordOutput("Intake/IntakeVelocity_degps", intakeMotor.getVelocity());
+        Logger.recordOutput("Intake/RollAngle_deg", getRollAngle());
+    }
+
+    @Override
     public void handle() {
         switch(getCommand()) {
             case DISABLED:
@@ -104,11 +119,11 @@ public class Intake extends SubsystemBase<Intake.Command> {
     }
 
     public boolean atTargetAngle(){
-        return Math.abs(getCurrentAngle() - targetAngle) <= ANGLE_TOLERANCE_DEG;
+        return Math.abs(getRollAngle() - targetAngle) <= ANGLE_TOLERANCE_DEG;
     }
 
-    public double getCurrentAngle() {
-        return intakeMotor.getPosition();
+    public double getRollAngle() {
+        return rollMotor.getPosition();
     }
 
     public void setTargetAngle(double angle) {
@@ -120,7 +135,11 @@ public class Intake extends SubsystemBase<Intake.Command> {
         setCommand(Command.TRAVEL);
     }
 
-    public void outputPeriodic() {
-        Logger.recordOutput("Intake/Angle_deg", getCurrentAngle());
+    public void startIntake() {
+        intakeMotor.setMotionMagicVelocity(INTAKE_MOTOR_MM_CRUISE_VELOCITY_DEGPS);
+    }
+
+    public void stopIntake() {
+        intakeMotor.stop();
     }
 }
