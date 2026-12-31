@@ -1,16 +1,6 @@
 package frc.robot.util;
 
-public class Controls {
-
-    public Controls() {
-
-    }
-
-    public void init() {
-        
-    }
-
-    public void update() {
-
-    }
+public interface Controls {
+    void init();
+    void update();
 }

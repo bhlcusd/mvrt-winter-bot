@@ -13,8 +13,10 @@ public class SS extends SubsystemBase<SS.Command> {
         SCORE_LOW,
         SCORE_MED,
         SCORE_HIGH,
-        MANUAL_UP,
-        MANUAL_DOWN
+        MANUAL_EXTEND_UP,
+        MANUAL_EXTEND_DOWN,
+        MANUAL_ROTATE_UP,
+        MANUAL_ROTATE_DOWN
     }
 
     public enum Command {
@@ -44,6 +46,7 @@ public class SS extends SubsystemBase<SS.Command> {
     private final Arm arm;
 
     private ManualType manual;
+    private boolean manualExtend;
     private ScoreType score;
 
     public static SS getInstance() {
@@ -69,8 +72,13 @@ public class SS extends SubsystemBase<SS.Command> {
 
     @Override
     public void handle() {
-        if (has(Flag.MANUAL_DOWN) || has(Flag.MANUAL_UP)) {
-            manual = has(Flag.MANUAL_DOWN) ? ManualType.DOWN : ManualType.UP;
+        if (has(Flag.MANUAL_EXTEND_DOWN) || has(Flag.MANUAL_EXTEND_UP)) {
+            manual = has(Flag.MANUAL_EXTEND_DOWN) ? ManualType.DOWN : ManualType.UP;
+            manualExtend = true;
+            setCommand(Command.MANUAL);
+        } else if (has(Flag.MANUAL_ROTATE_DOWN) || has(Flag.MANUAL_ROTATE_UP)) {
+            manual = has(Flag.MANUAL_ROTATE_DOWN) ? ManualType.DOWN : ManualType.UP;
+            manualExtend = false;
             setCommand(Command.MANUAL);
         } else if (has(Flag.SCORE_LOW) || has(Flag.SCORE_MED) || has(Flag.SCORE_HIGH)) {
             if (has(Flag.SCORE_HIGH)) {
@@ -94,7 +102,7 @@ public class SS extends SubsystemBase<SS.Command> {
                 arm.stow();
                 break;
             case MANUAL:
-                arm.manual(manual);
+                arm.manual(manual, manualExtend);
                 break;
             case SCORING:
                 arm.score(score);

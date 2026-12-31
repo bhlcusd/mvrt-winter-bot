@@ -27,6 +27,7 @@ import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.drive.Drive;
 import frc.robot.subsystems.obstacles.ObstacleAvoidance;
 import frc.robot.subsystems.arm.Arm;
+import frc.robot.subsystems.arm.ArmControls;
 import frc.robot.subsystems.tracking.Tracking;
 import frc.robot.subsystems.vision.Vision;
 import frc.robot.util.Controls;
@@ -235,6 +236,8 @@ public class Robot extends LoggedRobot {
         superstructure = SS.getInstance();
         autoSelector = new AutoSelector();
         arm = Arm.getInstance();
+
+        controls = new ArmControls(arm);
     }
 
 }
