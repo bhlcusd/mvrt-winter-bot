@@ -15,8 +15,8 @@ public final class IntakeConstants {
     public static final double MANUAL_HIGH_VOLTS = 8;
 
     public static final double SCORE_LOW_ROLL_DEG = 20;
-    public static final double SCORE_MED_ROLL_DEG = 20;
-    public static final double SCORE_HIGH_ROLL_DEG = 20;
+    public static final double SCORE_MED_ROLL_DEG = 30;
+    public static final double SCORE_HIGH_ROLL_DEG = 40;
 
     public static final double STOW_ANGLE_DEG = 0.0;
     public static final double ANGLE_TOLERANCE_DEG = 1.5;
