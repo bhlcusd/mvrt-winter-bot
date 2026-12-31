@@ -9,6 +9,7 @@ public class IntakeControls implements Controls {
 	
 	private Intake intake;
 	private ManualType manual;
+	private boolean manualIntake;
 	private int score;
 
 	public IntakeControls(Intake intake) {
@@ -33,7 +34,11 @@ public class IntakeControls implements Controls {
 
 		if (OI.DR.getBButtonPressed()) {
 			manual = manual == ManualType.DOWN ? ManualType.UP : ManualType.DOWN;
-			intake.manual(manual);
+			intake.manual(manual, manualIntake);
+		}
+
+		if (OI.DR.getYButtonPressed()) {
+			manualIntake = !manualIntake;
 		}
 
 		if (OI.DR.getXButtonPressed()) {

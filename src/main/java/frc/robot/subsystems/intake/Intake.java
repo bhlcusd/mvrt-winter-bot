@@ -34,7 +34,8 @@ public class Intake extends SubsystemBase<Intake.Command> {
     private final Intake2d intake2d = new Intake2d("Intake2d", new Color8Bit(0, 255, 0));
 
     private double targetAngle_deg;
-    public double manualVolts_v;
+    public double manualVoltsIntake_v;
+    public double manualVoltsRoll_v;
 
     public static Intake getInstance() {
         if (instance == null) {
@@ -48,6 +49,7 @@ public class Intake extends SubsystemBase<Intake.Command> {
         super("Intake");
 
         MotorConfig intakeMotorConfig = new MotorConfig(INTAKE_MOTOR_ID)
+            .withFoc(INTAKE_MOTOR_FOC)
             .withCanbus(INTAKE_MOTOR_CANBUS)
             .withInverted(INTAKE_MOTOR_INVERTED)
             .withFollower(INTAKE_MOTOR_FOLLOWER_ID, INTAKE_MOTOR_FOLLOWER_ALIGNMENT)
@@ -55,16 +57,19 @@ public class Intake extends SubsystemBase<Intake.Command> {
             .withPIDGains(INTAKE_MOTOR_KP, INTAKE_MOTOR_KI, INTAKE_MOTOR_KD, INTAKE_MOTOR_GRAVITY_TYPE)
             .withFFGains(INTAKE_MOTOR_KS, INTAKE_MOTOR_KV, INTAKE_MOTOR_KA, INTAKE_MOTOR_KG)
             .withMotionMagic(INTAKE_MOTOR_MM_CRUISE_VELOCITY_DEGPS, INTAKE_MOTOR_MM_ACCELERATION_DEGPS2, INTAKE_MOTOR_MM_JERK_DEGPS3)
+            .withSensorToMechanismRatio(INTAKE_MOTOR_SENSOR_TO_MECH_RATIO)
             .withSim(INTAKE_MOTOR_SIM_MOTOR, INTAKE_MOTOR_SIM_GEARING, INTAKE_MOTOR_SIM_MOI_KGM2)
             .withMeasurementUnit(INTAKE_MOTOR_MEASUREMENT_UNIT);
 
         MotorConfig rollMotorConfig = new MotorConfig(ROLL_MOTOR_ID)
+            .withFoc(ROLL_MOTOR_FOC)
             .withCanbus(ROLL_MOTOR_CANBUS)
             .withInverted(ROLL_MOTOR_INVERTED)
             .withBrake(ROLL_MOTOR_BRAKE)
             .withPIDGains(ROLL_MOTOR_KP, ROLL_MOTOR_KI, ROLL_MOTOR_KD, ROLL_MOTOR_GRAVITY_TYPE)
             .withFFGains(ROLL_MOTOR_KS, ROLL_MOTOR_KV, ROLL_MOTOR_KA, ROLL_MOTOR_KG)
             .withMotionMagic(ROLL_MOTOR_MM_CRUISE_VELOCITY_DEGPS, ROLL_MOTOR_MM_ACCELERATION_DEGPS2, ROLL_MOTOR_MM_JERK_DEGPS3)
+            .withSensorToMechanismRatio(ROLL_MOTOR_SENSOR_TO_MECH_RATIO)
             .withSim(ROLL_MOTOR_SIM_MOTOR, ROLL_MOTOR_SIM_GEARING, ROLL_MOTOR_SIM_MOI_KGM2)
             .withMeasurementUnit(ROLL_MOTOR_MEASUREMENT_UNIT);
         
@@ -106,7 +111,8 @@ public class Intake extends SubsystemBase<Intake.Command> {
                 intakeMotor.stop();
                 break;
             case MANUAL:
-                intakeMotor.setVoltage(manualVolts_v);
+                rollMotor.setVoltage(manualVoltsRoll_v);
+                intakeMotor.setVoltage(manualVoltsIntake_v);
                 break;
             case TRAVEL:
                 if (firstLoop()) {
@@ -177,14 +183,22 @@ public class Intake extends SubsystemBase<Intake.Command> {
         return Math.abs(intakeMotor.getVelocity()) > INTAKE_TOLERANCE_DEGPS;
     }
 
-    public void manual(ManualType type) {
+    public void manual(ManualType type, boolean intake) {
         // Change depending on type
         switch (type) {
             case UP:
-                manualVolts_v = MANUAL_HIGH_VOLTS;
+                if (intake) {
+                    manualVoltsIntake_v = MANUAL_HIGH_VOLTS;
+                } else {
+                    manualVoltsRoll_v = MANUAL_HIGH_VOLTS;
+                }
                 break;
             case DOWN:
-                manualVolts_v = -MANUAL_HIGH_VOLTS;
+                if (intake) {
+                    manualVoltsIntake_v = -MANUAL_HIGH_VOLTS;
+                } else {
+                    manualVoltsRoll_v = -MANUAL_HIGH_VOLTS;
+                }
                 break;
             default:
                 throw new IllegalArgumentException("invalid type: " + type);

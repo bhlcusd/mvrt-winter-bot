@@ -13,8 +13,10 @@ public class SS extends SubsystemBase<SS.Command> {
         SCORE_LOW,
         SCORE_MED,
         SCORE_HIGH,
-        MANUAL_UP,
-        MANUAL_DOWN
+        MANUAL_INTAKE_UP,
+        MANUAL_INTAKE_DOWN,
+        MANUAL_ROLL_UP,
+        MANUAL_ROLL_DOWN
     }
 
     public enum Command {
@@ -42,6 +44,7 @@ public class SS extends SubsystemBase<SS.Command> {
     private final Intake intake;
 
     private ManualType manual;
+    private boolean manualIntake;
     private ScoreType score;
 
     public static SS getInstance() {
@@ -66,8 +69,13 @@ public class SS extends SubsystemBase<SS.Command> {
 
     @Override
     public void handle() {
-        if (has(Flag.MANUAL_DOWN) || has(Flag.MANUAL_UP)) {
-            manual = has(Flag.MANUAL_DOWN) ? ManualType.DOWN : ManualType.UP;
+        if (has(Flag.MANUAL_INTAKE_DOWN) || has(Flag.MANUAL_INTAKE_UP)) {
+            manual = has(Flag.MANUAL_INTAKE_DOWN) ? ManualType.DOWN : ManualType.UP;
+            manualIntake = true;
+            setCommand(Command.MANUAL);
+        } else if (has(Flag.MANUAL_ROLL_DOWN) || has(Flag.MANUAL_ROLL_UP)) {
+            manual = has(Flag.MANUAL_ROLL_DOWN) ? ManualType.DOWN : ManualType.UP;
+            manualIntake = false;
             setCommand(Command.MANUAL);
         } else if (has(Flag.SCORE_HIGH) || has(Flag.SCORE_MED) || has(Flag.SCORE_LOW)) {
             if (has(Flag.SCORE_HIGH)) {
@@ -91,7 +99,7 @@ public class SS extends SubsystemBase<SS.Command> {
                 intake.stow();
                 break;
             case MANUAL:
-                intake.manual(manual);
+                intake.manual(manual, manualIntake);
                 break;
             case SCORING:
                 intake.score(score);
