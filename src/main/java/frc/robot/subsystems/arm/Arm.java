@@ -67,26 +67,30 @@ public class Arm extends SubsystemBase<Arm.Command> {
         super("Arm");
 
         MotorConfig rotateMotorConfig = new MotorConfig(ROTATE_MOTOR_ID)
-                .withCanbus(ROTATE_MOTOR_CANBUS)
-                .withInverted(ROTATE_MOTOR_INVERTED)
-                .withBrake(ROTATE_MOTOR_BRAKE)
-                .withFollower(ROTATE_MOTOR_FOLLOWER_ID, ROTATE_MOTOR_FOLLOWER_ALIGNMENT)
-                .withPIDGains(ROTATE_MOTOR_KP, ROTATE_MOTOR_KI, ROTATE_MOTOR_KD, ROTATE_MOTOR_GRAVITY_TYPE)
-                .withFFGains(ROTATE_MOTOR_KS, ROTATE_MOTOR_KV, ROTATE_MOTOR_KA, ROTATE_MOTOR_KG)
-                .withMotionMagic(ROTATE_MOTOR_MM_CRUISE_VELOCITY_DEGPS, ROTATE_MOTOR_MM_ACCELERATION_DEGPS2, ROTATE_MOTOR_MM_JERK_DEGPS3)
-                .withSim(ROTATE_MOTOR_SIM_MOTOR, ROTATE_MOTOR_SIM_GEARING, ROTATE_MOTOR_SIM_MOI_KGM2)
-                .withMeasurementUnit(ROTATE_MOTOR_MEASUREMENT_UNIT);
+            .withFoc(ROTATE_MOTOR_FOC)
+            .withCanbus(ROTATE_MOTOR_CANBUS)
+            .withInverted(ROTATE_MOTOR_INVERTED)
+            .withBrake(ROTATE_MOTOR_BRAKE)
+            .withFollower(ROTATE_MOTOR_FOLLOWER_ID, ROTATE_MOTOR_FOLLOWER_ALIGNMENT)
+            .withPIDGains(ROTATE_MOTOR_KP, ROTATE_MOTOR_KI, ROTATE_MOTOR_KD, ROTATE_MOTOR_GRAVITY_TYPE)
+            .withFFGains(ROTATE_MOTOR_KS, ROTATE_MOTOR_KV, ROTATE_MOTOR_KA, ROTATE_MOTOR_KG)
+            .withMotionMagic(ROTATE_MOTOR_MM_CRUISE_VELOCITY_DEGPS, ROTATE_MOTOR_MM_ACCELERATION_DEGPS2, ROTATE_MOTOR_MM_JERK_DEGPS3)
+            .withSensorToMechanismRatio(ROTATE_MOTOR_SENSOR_TO_MECH_RATIO)
+            .withSim(ROTATE_MOTOR_SIM_MOTOR, ROTATE_MOTOR_SIM_GEARING, ROTATE_MOTOR_SIM_MOI_KGM2)
+            .withMeasurementUnit(ROTATE_MOTOR_MEASUREMENT_UNIT);
         
         MotorConfig extendMotorConfig = new MotorConfig(EXTEND_MOTOR_ID)
-                .withCanbus(EXTEND_MOTOR_CANBUS)
-                .withInverted(EXTEND_MOTOR_INVERTED)
-                .withBrake(EXTEND_MOTOR_BRAKE)
-                .withFollower(EXTEND_MOTOR_FOLLOWER_ID, EXTEND_MOTOR_FOLLOWER_ALIGNMENT)
-                .withPIDGains(EXTEND_MOTOR_KP, EXTEND_MOTOR_KI, EXTEND_MOTOR_KD, EXTEND_MOTOR_GRAVITY_TYPE)
-                .withFFGains(EXTEND_MOTOR_KS, EXTEND_MOTOR_KV, EXTEND_MOTOR_KA, EXTEND_MOTOR_KG)
-                .withMotionMagic(EXTEND_MOTOR_MM_CRUISE_VELOCITY_MPS, EXTEND_MOTOR_MM_ACCELERATION_MPS2, EXTEND_MOTOR_MM_JERK_MPS3)
-                .withSim(EXTEND_MOTOR_SIM_MOTOR, EXTEND_MOTOR_SIM_GEARING, EXTEND_MOTOR_SIM_MOI_KGM2)
-                .withMeasurementUnit(EXTEND_MOTOR_MEASUREMENT_UNIT);
+            .withFoc(EXTEND_MOTOR_FOC)
+            .withCanbus(EXTEND_MOTOR_CANBUS)
+            .withInverted(EXTEND_MOTOR_INVERTED)
+            .withBrake(EXTEND_MOTOR_BRAKE)
+            .withFollower(EXTEND_MOTOR_FOLLOWER_ID, EXTEND_MOTOR_FOLLOWER_ALIGNMENT)
+            .withPIDGains(EXTEND_MOTOR_KP, EXTEND_MOTOR_KI, EXTEND_MOTOR_KD, EXTEND_MOTOR_GRAVITY_TYPE)
+            .withFFGains(EXTEND_MOTOR_KS, EXTEND_MOTOR_KV, EXTEND_MOTOR_KA, EXTEND_MOTOR_KG)
+            .withMotionMagic(EXTEND_MOTOR_MM_CRUISE_VELOCITY_MPS, EXTEND_MOTOR_MM_ACCELERATION_MPS2, EXTEND_MOTOR_MM_JERK_MPS3)
+            .withSensorToMechanismRatio(EXTEND_MOTOR_SENSOR_TO_MECH_RATIO)
+            .withSim(EXTEND_MOTOR_SIM_MOTOR, EXTEND_MOTOR_SIM_GEARING, EXTEND_MOTOR_SIM_MOI_KGM2)
+            .withMeasurementUnit(EXTEND_MOTOR_MEASUREMENT_UNIT);
         
         this.rotateMotor = new Motor("RotateMotorPair", "arm", rotateMotorConfig);
         this.extendMotor = new Motor("ExtendMotorPair", "arm", extendMotorConfig);
