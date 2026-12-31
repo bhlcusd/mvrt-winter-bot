@@ -14,6 +14,10 @@ public final class IntakeConstants {
     public static final double MANUAL_MED_VOLTS = 20;
     public static final double MANUAL_HIGH_VOLTS = 30;
 
+    public static final double SCORE_LOW_ROLL_DEG = 20;
+    public static final double SCORE_MED_ROLL_DEG = 20;
+    public static final double SCORE_HIGH_ROLL_DEG = 20;
+
     // Intake
     public static final double STOW_ANGLE_DEG = 0.0;
     public static final double BUTTON_A_ANGLE_DEG = 80.0;
@@ -44,6 +48,8 @@ public final class IntakeConstants {
     public static final DCMotor INTAKE_MOTOR_SIM_MOTOR = DCMotor.getKrakenX60Foc(2);
     public static final double INTAKE_MOTOR_SIM_GEARING = 70.0;
     public static final double INTAKE_MOTOR_SIM_MOI_KGM2 = 0.05;
+
+    public static final double INTAKE_TOLERANCE_DEGPS = 1;
 
     // Roll motor
     public static final int ROLL_MOTOR_ID = 2;

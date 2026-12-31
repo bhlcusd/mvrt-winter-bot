@@ -174,8 +174,12 @@ public class Intake extends SubsystemBase<Intake.Command> {
         intakeMotor.stop();
     }
 
+    public boolean isIntaking() {
+        return Math.abs(intakeMotor.getVelocity()) > INTAKE_TOLERANCE_DEGPS;
+    }
+
     public void manual(ManualType type) {
-        // Change depending on type\
+        // Change depending on type
         switch (type) {
             case UP:
                 manualVolts_v = MANUAL_HIGH_VOLTS;
@@ -193,10 +197,16 @@ public class Intake extends SubsystemBase<Intake.Command> {
     public void score(ScoreType score) {
         switch (score) {
             case LOW:
+                travelTo(SCORE_LOW_ROLL_DEG);
+                startIntake();
                 break;
             case MED:
+                travelTo(SCORE_MED_ROLL_DEG);
+                startIntake();
                 break;
             case HIGH:
+                travelTo(SCORE_HIGH_ROLL_DEG);
+                startIntake();
                 break;
             default:
                 throw new IllegalArgumentException("invalid type: " + score);
