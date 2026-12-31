@@ -5,6 +5,7 @@ import edu.wpi.first.math.system.plant.DCMotor;
 import frc.robot.devices.motor.MotorConfig.GravityType;
 import frc.robot.devices.motor.MotorConfig.MeasurementUnit;
 
+// TODO: Find constant values using CAD
 public final class IntakeConstants {
 
     private IntakeConstants() {}

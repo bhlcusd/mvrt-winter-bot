@@ -11,7 +11,6 @@ import frc.robot.subsystems.SubsystemBase;
 
 import static frc.robot.subsystems.intake.IntakeConstants.*;
 
-// TODO: find values for PID/MM/etc | update Robot.java and SS.java
 public class Intake extends SubsystemBase<Intake.Command> {
 
     public enum Command {
