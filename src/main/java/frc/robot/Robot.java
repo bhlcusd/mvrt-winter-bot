@@ -28,6 +28,7 @@ import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.drive.Drive;
 import frc.robot.subsystems.obstacles.ObstacleAvoidance;
 import frc.robot.subsystems.intake.Intake;
+import frc.robot.subsystems.intake.IntakeControls;
 import frc.robot.subsystems.tracking.Tracking;
 import frc.robot.subsystems.vision.Vision;
 import frc.robot.util.Controls;
@@ -232,6 +233,15 @@ public class Robot extends LoggedRobot {
         superstructure = SS.getInstance();
         autoSelector = new AutoSelector();
         intake = Intake.getInstance();
+
+        controls = new IntakeControls(intake); // Test intake only
+
+        // Precautionary check since Controls isn't a registry (why are we even using controls if there is no service to switch between multiple controls on-the-fly?) 
+        // (btw, there is no documentation for how Controls is supposed to work. Controls is an empty class (should be abstract/interface) and ArmControls is the only available control so Drive doesn't work)
+        // By default, this should be ControlScheme since it manages flags for SS
+        if (controls == null) {
+            throw new IllegalStateException("controls not initialized!");
+        }
     }
 
 }
