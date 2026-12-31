@@ -11,19 +11,19 @@ public final class ArmConstants {
 
     // Controls
     public static final double STOW_ANGLE_DEG = 0.0;
-    public static final double MOVING_VELOCITY_DEGPS = 10.0;
-    public static final double IDLE_VOLTAGE_V = 0.0;
-    public static final double TARGET_VOLTAGE_V = 10.0;
     public static final double ANGLE_TOLERANCE_DEG = 0.5;
 
     public static final double STOW_LENGTH_M = 1;
     public static final double TARGET_LENGTH_M = 12.0;
     public static final double LENGTH_TOLERANCE_M = 0.5;
-    
-    public static final double BUTTON_X_ANGLE_DEG = 80.0;
-    public static final double TRIGGER_THRESHOLD = 0.8;
-    public static final double TRIGGER_LENGTH_M = 15.0;
-    public static final double DEFAULT_LENGTH_M = 0.0;
+
+    public static final double EXTEND_SCORE_LOW_M = 0.5;
+    public static final double EXTEND_SCORE_MED_M = 1;
+    public static final double EXTEND_SCORE_HIGH_M = 1.5;
+
+    public static final double ROTATE_SCORE_LOW_DEG = 60;
+    public static final double ROTATE_SCORE_MED_DEG = 60;
+    public static final double ROTATE_SCORE_HIGH_DEG = 60;
 
     // Rotate
     public static final MeasurementUnit ROTATE_MOTOR_MEASUREMENT_UNIT = MeasurementUnit.DEGREES;
