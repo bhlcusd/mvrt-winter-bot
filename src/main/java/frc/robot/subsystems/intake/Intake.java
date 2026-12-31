@@ -96,12 +96,15 @@ public class Intake extends SubsystemBase<Intake.Command> {
         switch(getCommand()) {
             case DISABLE:
                 intakeMotor.stop();
+                rollMotor.stop();
                 break;
             case IDLE:
-                intakeMotor.setMotionMagic(targetAngle_deg);
+                rollMotor.setMotionMagic(targetAngle_deg);
+                intakeMotor.stop();
                 break;
             case STOW:
-                intakeMotor.setMotionMagic(STOW_ANGLE_DEG);
+                rollMotor.setMotionMagic(STOW_ANGLE_DEG);
+                intakeMotor.stop();
                 break;
             case MANUAL:
                 intakeMotor.setVoltage(manualVolts_v);
@@ -117,14 +120,14 @@ public class Intake extends SubsystemBase<Intake.Command> {
                             setSubstate(Travel.HOLDING);
                         }
 
-                        intakeMotor.setMotionMagic(targetAngle_deg);
+                        rollMotor.setMotionMagic(targetAngle_deg);
                         break;
                     case HOLDING:
                         if (!atTargetAngle()) {
                             setSubstate(Travel.MOVING);
                         }
 
-                        intakeMotor.setMotionMagic(targetAngle_deg);
+                        rollMotor.setMotionMagic(targetAngle_deg);
                         break;
                 }
 
