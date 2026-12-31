@@ -45,7 +45,6 @@ import com.ctre.phoenix6.swerve.SwerveModuleConstants;
 import com.ctre.phoenix6.swerve.SwerveModuleConstants.DriveMotorArrangement;
 import com.ctre.phoenix6.swerve.SwerveModuleConstants.SteerMotorArrangement;
 
-
 public class Robot extends LoggedRobot {
     private static final int THREAD_PRIORITY_CRITICAL = 99;
     private static final int THREAD_PRIORITY_NORMAL = 10;
@@ -224,7 +223,6 @@ public class Robot extends LoggedRobot {
     @Override
     public void simulationPeriodic() {
     }
-
     
     public void instantiateSubsystems() {
         obstacles = ObstacleAvoidance.getInstance();

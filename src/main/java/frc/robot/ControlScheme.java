@@ -10,7 +10,6 @@ import frc.robot.subsystems.drive.SwerveInput;
 import frc.robot.util.Controls;
 import frc.robot.util.Util;
 
-
 public class ControlScheme extends Controls{
     private static final double ROTATION_INPUT_SCALE = 0.5;
     private static final int GYRO_ZERO_POV_deg = 180;
