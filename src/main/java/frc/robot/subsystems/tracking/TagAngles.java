@@ -4,9 +4,8 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.OptionalDouble;
 
-import edu.wpi.first.apriltag.AprilTag;
-import edu.wpi.first.apriltag.AprilTagFieldLayout;
-import edu.wpi.first.apriltag.AprilTagFields;
+// import edu.wpi.first.apriltag.AprilTagFieldLayout;
+// import edu.wpi.first.apriltag.AprilTagFields;
 
 /**
  * Maps each AprilTag id to the field-relative robot heading (degrees) the drive should align to
@@ -24,8 +23,8 @@ public final class TagAngles {
 
     private TagAngles() {}
 
-    private static final AprilTagFieldLayout LAYOUT =
-            AprilTagFieldLayout.loadField(AprilTagFields.kDefaultField);
+    // private static final AprilTagFieldLayout LAYOUT =
+    //         AprilTagFieldLayout.loadField(AprilTagFields.kDefaultField);
 
     /**
      * Manual per-tag heading overrides (tag id -> field-relative degrees). Empty by default; add an

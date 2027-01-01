@@ -1,38 +1,39 @@
 package frc.robot.subsystems.arm;
 
-import static frc.robot.subsystems.arm.ArmConstants.*;
-
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
-import edu.wpi.first.wpilibj.util.Color8Bit;
 import org.littletonrobotics.junction.Logger;
 import org.littletonrobotics.junction.mechanism.LoggedMechanism2d;
 import org.littletonrobotics.junction.mechanism.LoggedMechanismLigament2d;
 import org.littletonrobotics.junction.mechanism.LoggedMechanismRoot2d;
 
-/** A Mechanism2d visualization of a single rotating arm. Angles are in degrees. */
+import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
+import edu.wpi.first.wpilibj.util.Color8Bit;
+
+import static frc.robot.subsystems.arm.ArmConstants.*;
+
 public class Arm2d {
-    private final String name;
-    private final LoggedMechanism2d mechanism;
-    private final LoggedMechanismLigament2d arm;
+	
+	private final String name;
+	private final LoggedMechanism2d mech;
+	private final LoggedMechanismLigament2d arm;
 
-    public Arm2d(String name, Color8Bit color) {
-        this(name, VISUAL_LENGTH_m, color);
-    }
+	public Arm2d(String name, Color8Bit color) {
+		this.name = name;
 
-    public Arm2d(String name, double lengthMeters, Color8Bit color) {
-        this.name = name;
-        mechanism = new LoggedMechanism2d(VISUAL_CANVAS_WIDTH_m, VISUAL_CANVAS_HEIGHT_m);
-        LoggedMechanismRoot2d root = mechanism.getRoot("Arm Pivot", VISUAL_PIVOT_X_m, VISUAL_PIVOT_Y_m);
-        arm = root.append(new LoggedMechanismLigament2d(
-                "Arm", lengthMeters, STOW_ANGLE_deg, VISUAL_LIGAMENT_THICKNESS_px, color));
-    }
+		this.mech = new LoggedMechanism2d(VISUALIZER_WIDTH, VISUALIZER_HEIGHT);
+		LoggedMechanismRoot2d root = mech.getRoot("ArmRoot", VISUALIZER_WIDTH / 2, VISUALIZER_HEIGHT / 2);
+		this.arm = root.append(new LoggedMechanismLigament2d("Arm", ARM_LENGTH, ARM_ANGLE, LINE_WIDTH, color));
+	}
 
-    public void setAngle(double angleDegrees) {
-        arm.setAngle(angleDegrees);
-    }
+	public void setArmAngle(double angle) {
+		arm.setAngle(angle);
+	}
 
-    public void periodic() {
-        SmartDashboard.putData(name, mechanism);
-        Logger.recordOutput(name, mechanism);
-    }
+	public void setArmLength(double length) {
+		arm.setLength(length);
+	}
+
+	public void periodic() {
+		SmartDashboard.putData(name, mech);
+		Logger.recordOutput(name, mech);
+	}
 }

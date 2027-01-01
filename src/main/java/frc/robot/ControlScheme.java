@@ -10,14 +10,15 @@ import frc.robot.subsystems.drive.SwerveInput;
 import frc.robot.util.Controls;
 import frc.robot.util.Util;
 
-
-public class ControlScheme extends Controls{
+public class ControlScheme implements Controls {
     private static final double ROTATION_INPUT_SCALE = 0.5;
     private static final int GYRO_ZERO_POV_deg = 180;
     private static final double TRACKING_TRIGGER_THRESHOLD = 0.5;
 
     private final SS ss;
     private final Drive drive;
+
+    private boolean up;
 
     public ControlScheme(SS ss, Drive drive) {
         super();
@@ -28,6 +29,12 @@ public class ControlScheme extends Controls{
     public void init() {
         drive.setCommand(PathingMode.FIELD_RELATIVE);
         drive.setOverride(PathingOverride.NONE);
+        drive.setInput(new SwerveInput(0, 0, 0));
+
+        for (Flag flag : Flag.values()) {
+            ss.set(flag, false);
+        }
+
         System.out.println("Controls initialized");
     }
 
@@ -49,10 +56,26 @@ public class ControlScheme extends Controls{
             drive.setOverride(PathingOverride.NONE);
         }
 
-        ss.set(Flag.HOME, OI.DR.getBackButton());
-        ss.set(Flag.MANUAL_UP, OI.DR.getAButton());
-        ss.set(Flag.MANUAL_DOWN, OI.DR.getBButton());
+        ss.set(Flag.STOW, OI.DR.getAButton());
         ss.set(Flag.SCORE_LOW, OI.DR.getXButton());
+        ss.set(Flag.SCORE_MED, OI.DR.getBButton());
         ss.set(Flag.SCORE_HIGH, OI.DR.getYButton());
+
+        if (OI.DR.getLeftStickButtonPressed()) {
+            up = !up;
+            System.out.println("up: " + up);
+        }
+
+        if (up) {
+            ss.set(Flag.MANUAL_EXTEND_UP, OI.DR.getLeftBumperButtonPressed());
+            ss.set(Flag.MANUAL_ROTATE_UP, OI.DR.getRightBumperButtonPressed());
+            ss.set(Flag.MANUAL_INTAKE_UP, OI.DR.getBackButtonPressed());
+            ss.set(Flag.MANUAL_ROLL_UP, OI.DR.getStartButtonPressed());
+        } else {
+            ss.set(Flag.MANUAL_EXTEND_DOWN, OI.DR.getLeftBumperButtonPressed());
+            ss.set(Flag.MANUAL_ROTATE_DOWN, OI.DR.getRightBumperButtonPressed());
+            ss.set(Flag.MANUAL_INTAKE_DOWN, OI.DR.getBackButtonPressed());
+            ss.set(Flag.MANUAL_ROLL_DOWN, OI.DR.getStartButtonPressed());
+        }
     }
 }

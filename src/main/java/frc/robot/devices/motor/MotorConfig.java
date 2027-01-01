@@ -13,7 +13,7 @@ public class MotorConfig {
     public enum GravityType {
         NONE,
         ELEVATOR,
-        ARM
+        ARM,
     }
 
     public enum MeasurementUnit {

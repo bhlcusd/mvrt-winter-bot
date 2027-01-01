@@ -1,151 +1,356 @@
 package frc.robot.subsystems.arm;
 
-import static frc.robot.subsystems.arm.ArmConstants.*;
-
 import org.littletonrobotics.junction.Logger;
 
+import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.wpilibj.util.Color8Bit;
+
+import static frc.robot.subsystems.arm.ArmConstants.*;
+
+import frc.robot.application.superstructure.SS.ManualType;
+import frc.robot.application.superstructure.SS.ScoreType;
 import frc.robot.devices.motor.Motor;
 import frc.robot.devices.motor.MotorConfig;
-import frc.robot.subsystems.SubsystemBase;
+import frc.robot.subsystems.SubsystemBase; 
 
-public class Arm extends SubsystemBase<Arm.Command>{
-    
+public class Arm extends SubsystemBase<Arm.Command> {
+
     public enum Command {
         DISABLED,
         IDLE,
-        HOMING,
-        GO_TO_ANGLE,
-        MANUAL
+        STOW,
+        MANUAL,
+        ROTATE,
+        EXTEND,
+        SCORE
     }
 
-    public enum TravelSubstate {
+    public enum Travel {
         MOVING,
         HOLDING
     }
 
+    public enum Manual {
+        ROTATE,
+        EXTEND
+    }
+
+    public enum Score {
+        ROTATE,
+        EXTEND,
+        HOLDING
+    }
+
     private static Arm instance;
-    private final Motor armDrivingMotor_2;
-    private final MotorConfig armDrivingMotorConfig;
 
-    private double targetAngle_deg = STOW_ANGLE_deg;
-    private double targetVolts = IDLE_VOLTS;
+    private final Motor rotateMotor;
+    private final Motor extendMotor;
 
-    private final Arm2d measured2d = new Arm2d(scope() + "/Measured2d", VISUAL_LENGTH_m,
-            new Color8Bit(MEASURED_COLOR_RED, MEASURED_COLOR_GREEN, MEASURED_COLOR_BLUE));
-    private final Arm2d setpoint2d = new Arm2d(scope() + "/Setpoint2d", VISUAL_LENGTH_m,
-            new Color8Bit(SETPOINT_COLOR_RED, SETPOINT_COLOR_GREEN, SETPOINT_COLOR_BLUE));
+    private final Arm2d measured2d = new Arm2d(scope() + "/Measured2d", new Color8Bit(255, 0, 0));
+    private final Arm2d setpoint2d = new Arm2d(scope() + "/Setpoint2d", new Color8Bit(0, 255, 0));
+
+    private double targetAngle_deg = STOW_ANGLE_DEG;
+    private double targetLength_m = STOW_LENGTH_M;
+
+    private double holdAngle_deg = STOW_ANGLE_DEG;
+    private double holdLength_m = STOW_LENGTH_M;
+
+    private ScoreType activeScoreType;
+
+    private Manual manual;
+    private double manualVolts_v;
 
     public static Arm getInstance() {
         if (instance == null) {
             instance = new Arm();
-            System.out.println("Arm initialized.");
         }
+
         return instance;
     }
 
     public Arm() {
         super("Arm");
-        this.armDrivingMotorConfig = new MotorConfig(MOTOR_ID)
-                .withCanbus(CANBUS)
-                .withFollower(FOLLOWER_ID, FOLLOWER_ALIGNMENT)
-                .withInverted(INVERTED)
-                .withBrake(BRAKE)
-                .withSupplyCurrentLimit(SUPPLY_CURRENT_LIMIT_A)
-                .withFoc(FOC_ENABLED)
-                .withSensorToMechanismRatio(SENSOR_TO_MECHANISM_RATIO)
 
-                .withPIDGains(kP, kI, kD, GRAVITY_TYPE)
-                .withFFGains(kS, kV, kA, kG)
-                .withMotionMagic(MM_CRUISE_VELOCITY_degps, MM_ACCELERATION_degps2, MM_JERK_degps3)
-                .withSim(SIM_MOTOR, SIM_GEARING, SIM_MOI_kgm2)
-                .withMeasurementUnit(MEASUREMENT_UNIT);
-
-        this.armDrivingMotor_2 = new Motor("ArmMotorPair", scope(), this.armDrivingMotorConfig);
+        MotorConfig rotateMotorConfig = new MotorConfig(ROTATE_MOTOR_ID)
+            .withFoc(ROTATE_MOTOR_FOC)
+            .withCanbus(ROTATE_MOTOR_CANBUS)
+            .withInverted(ROTATE_MOTOR_INVERTED)
+            .withBrake(ROTATE_MOTOR_BRAKE)
+            .withFollower(ROTATE_MOTOR_FOLLOWER_ID, ROTATE_MOTOR_FOLLOWER_ALIGNMENT)
+            .withPIDGains(ROTATE_MOTOR_KP, ROTATE_MOTOR_KI, ROTATE_MOTOR_KD, ROTATE_MOTOR_GRAVITY_TYPE)
+            .withFFGains(ROTATE_MOTOR_KS, ROTATE_MOTOR_KV, ROTATE_MOTOR_KA, ROTATE_MOTOR_KG)
+            .withMotionMagic(ROTATE_MOTOR_MM_CRUISE_VELOCITY_DEGPS, ROTATE_MOTOR_MM_ACCELERATION_DEGPS2, ROTATE_MOTOR_MM_JERK_DEGPS3)
+            .withSensorToMechanismRatio(ROTATE_MOTOR_SENSOR_TO_MECH_RATIO)
+            .withSim(ROTATE_MOTOR_SIM_MOTOR, ROTATE_MOTOR_SIM_GEARING, ROTATE_MOTOR_SIM_MOI_KGM2)
+            .withMeasurementUnit(ROTATE_MOTOR_MEASUREMENT_UNIT);
+        
+        MotorConfig extendMotorConfig = new MotorConfig(EXTEND_MOTOR_ID)
+            .withFoc(EXTEND_MOTOR_FOC)
+            .withCanbus(EXTEND_MOTOR_CANBUS)
+            .withInverted(EXTEND_MOTOR_INVERTED)
+            .withBrake(EXTEND_MOTOR_BRAKE)
+            .withFollower(EXTEND_MOTOR_FOLLOWER_ID, EXTEND_MOTOR_FOLLOWER_ALIGNMENT)
+            .withPIDGains(EXTEND_MOTOR_KP, EXTEND_MOTOR_KI, EXTEND_MOTOR_KD, EXTEND_MOTOR_GRAVITY_TYPE)
+            .withFFGains(EXTEND_MOTOR_KS, EXTEND_MOTOR_KV, EXTEND_MOTOR_KA, EXTEND_MOTOR_KG)
+            .withMotionMagic(EXTEND_MOTOR_MM_CRUISE_VELOCITY_MPS, EXTEND_MOTOR_MM_ACCELERATION_MPS2, EXTEND_MOTOR_MM_JERK_MPS3)
+            .withSensorToMechanismRatio(EXTEND_MOTOR_SENSOR_TO_MECH_RATIO)
+            .withSim(EXTEND_MOTOR_SIM_MOTOR, EXTEND_MOTOR_SIM_GEARING, EXTEND_MOTOR_SIM_MOI_KGM2)
+            .withMeasurementUnit(EXTEND_MOTOR_MEASUREMENT_UNIT);
+        
+        this.rotateMotor = new Motor("RotateMotorPair", scope(), rotateMotorConfig);
+        this.extendMotor = new Motor("ExtendMotorPair", scope(), extendMotorConfig);
 
         setCommand(Command.IDLE);
     }
 
     @Override
     public void inputPeriodic() {
-        armDrivingMotor_2.readInputs();
+        extendMotor.readInputs();
+        rotateMotor.readInputs();
+    }
+
+    @Override
+    public void outputPeriodic() {
+        measured2d.setArmAngle(getCurrentAngle());
+        measured2d.setArmLength(getCurrentLength());
+        measured2d.periodic();
+
+        setpoint2d.setArmAngle(targetAngle_deg);
+        setpoint2d.setArmLength(targetLength_m);
+        setpoint2d.periodic();
+
+        Logger.recordOutput(scope() + "/Angle_deg", getCurrentAngle());
+        Logger.recordOutput(scope() + "/TargetAngle_deg", targetAngle_deg);
+        Logger.recordOutput(scope() + "/AngleVelocity_degps", rotateMotor.getVelocity());
+        Logger.recordOutput(scope() + "/Length_m", getCurrentLength());
+        Logger.recordOutput(scope() + "/TargetLength_m", targetLength_m);
+        Logger.recordOutput(scope() + "/LengthVelocity_mps", extendMotor.getVelocity());
     }
 
     @Override
     public void handle() {
         switch(getCommand()) {
             case DISABLED:
-                armDrivingMotor_2.stop();
+                extendMotor.stop();
+                rotateMotor.stop();
                 break;
-
             case IDLE:
-                armDrivingMotor_2.setVoltage(IDLE_VOLTS);
+                rotateMotor.setMotionMagic(targetAngle_deg);
+                extendMotor.setMotionMagic(targetLength_m);
                 break;
-
-            case HOMING:
-                
-                break;
-
-            case GO_TO_ANGLE:
+            case MANUAL:
                 if (firstLoop()) {
-                    setSubstate(TravelSubstate.MOVING);
+                    if (manual == null) {
+                        manual = Manual.ROTATE;
+                    }
+
+                    setSubstate(manual);
                 }
-                switch((TravelSubstate)getSubstate()) {
+
+                switch ((Manual) getSubstate()) {
+                    case ROTATE:
+                        rotateMotor.setVoltage(manualVolts_v);
+                        extendMotor.stop();
+                        break;
+                    case EXTEND:
+                        rotateMotor.stop();
+                        extendMotor.setVoltage(manualVolts_v);
+                        break;
+                }
+                break;
+            case ROTATE: // rotates the entire arm-elevator + intake
+                if (firstLoop()) {
+                    holdLength_m = getCurrentLength();
+                    setSubstate(Travel.MOVING);
+                }
+
+                switch ((Travel) getSubstate()) {
                     case MOVING:
-                        if (atTargetAngle(ANGLE_TOLERANCE_deg)) {
-                            setSubstate(TravelSubstate.HOLDING);
+                        if (angleSettled()) {
+                            setSubstate(Travel.HOLDING);
                         }
-                        armDrivingMotor_2.setMotionMagic(targetAngle_deg);
+
+                        rotateMotor.setMotionMagic(targetAngle_deg);
+                        extendMotor.setMotionMagic(holdLength_m);
                         break;
                     case HOLDING:
-                        if (!atTargetAngle(ANGLE_TOLERANCE_deg)) {
-                            setSubstate(TravelSubstate.MOVING);
+                        if (!atTargetAngle()) {
+                            setSubstate(Travel.MOVING);
                         }
-                        armDrivingMotor_2.setMotionMagic(targetAngle_deg);
+
+                        rotateMotor.setMotionMagic(targetAngle_deg);
+                        extendMotor.setMotionMagic(holdLength_m);
                         break;
                 }
                 break;
+            case EXTEND:
+                if (firstLoop()) {
+                    holdAngle_deg = getCurrentAngle();
+                    setSubstate(Travel.MOVING);
+                }
 
-            case MANUAL:
-                armDrivingMotor_2.setVoltage(targetVolts);
+                switch ((Travel) getSubstate()) {
+                    case MOVING:
+                        if (lengthSettled()) {
+                            setSubstate(Travel.HOLDING);
+                        }
+
+                        rotateMotor.setMotionMagic(holdAngle_deg);
+                        extendMotor.setMotionMagic(targetLength_m);
+                        break;
+                    case HOLDING:
+                        if (!atTargetLength()) {
+                            setSubstate(Travel.MOVING);
+                        }
+
+                        rotateMotor.setMotionMagic(holdAngle_deg);
+                        extendMotor.setMotionMagic(targetLength_m);
+                        break;
+                }
                 break;
+            case STOW:
+                rotateMotor.setMotionMagic(targetAngle_deg);
+                extendMotor.setMotionMagic(targetLength_m);
+                break;
+            case SCORE: 
+                if (firstLoop()) {
+                    setSubstate(Score.ROTATE);
+                }
+
+                switch ((Score) getSubstate()) {
+                    case ROTATE:
+                        rotateMotor.setMotionMagic(targetAngle_deg);
+                        extendMotor.setMotionMagic(STOW_LENGTH_M);
+
+                        if ((angleSettled() && substateElapsed(SCORE_SETTLE_TIME_S)) || substateElapsed(SCORE_STAGE_TIMEOUT_S)) {
+                            setSubstate(Score.EXTEND);
+                        }
+                        break;
+                    case EXTEND:
+                        rotateMotor.setMotionMagic(targetAngle_deg);
+                        extendMotor.setMotionMagic(targetLength_m);
+
+                        if ((lengthSettled() && substateElapsed(SCORE_SETTLE_TIME_S)) || substateElapsed(SCORE_STAGE_TIMEOUT_S)) {
+                            setSubstate(Score.HOLDING);
+                        }
+                        break;
+                    case HOLDING:
+                        rotateMotor.setMotionMagic(targetAngle_deg);
+                        extendMotor.setMotionMagic(targetLength_m);
+                        break;
+                }
+
+                break;
+            default:
+                throw new IllegalArgumentException("invalid command: " + getCommand());
         }
     }
 
-    @Override
-    public void outputPeriodic() {
-        measured2d.setAngle(getCurrentAngle());
-        setpoint2d.setAngle(targetAngle_deg);
-        measured2d.periodic();
-        setpoint2d.periodic();
-
-        Logger.recordOutput(scope() + "/Angle_deg", getCurrentAngle());
-        Logger.recordOutput(scope() + "/TargetAngle_deg", targetAngle_deg);
+    public boolean atTargetAngle() {
+        return Math.abs(getCurrentAngle() - targetAngle_deg) < ANGLE_TOLERANCE_DEG;
     }
 
-    public boolean atTargetAngle(double tol) {
-        return Math.abs(getCurrentAngle() - targetAngle_deg) < tol;
+    public boolean atTargetLength() {
+        return Math.abs(getCurrentLength() - targetLength_m) < LENGTH_TOLERANCE_M;
     }
 
+    public boolean atLength(double length_m) {
+        return Math.abs(getCurrentLength() - length_m) < LENGTH_TOLERANCE_M;
+    }
+
+    private boolean angleSettled() {
+        return atTargetAngle() && Math.abs(rotateMotor.getVelocity()) < ANGLE_VELOCITY_TOLERANCE_DEGPS;
+    }
+
+    private boolean lengthSettled() {
+        return atTargetLength() && Math.abs(extendMotor.getVelocity()) < LENGTH_VELOCITY_TOLERANCE_MPS;
+    }
+
+    public double getCurrentLength() {
+        return extendMotor.getPosition();
+    }
+ 
     public double getCurrentAngle() {
-        return armDrivingMotor_2.getPosition();
-    }   
-
-    public void setTargetAngle(double angle_deg) {
-        this.targetAngle_deg = angle_deg;
+        return rotateMotor.getPosition(); 
     }
 
-    public void setTargetVolts(double volts) {
-        this.targetVolts = volts;
+    public void setTargetAngle(double targetAngle) {
+        this.targetAngle_deg = MathUtil.clamp(targetAngle, MIN_ANGLE_DEG, MAX_ANGLE_DEG);
     }
 
-    public void goToVoltsManual(double volts) {
-        setTargetVolts(volts);
+    public void setTargetLength(double targetLength) {
+        this.targetLength_m = MathUtil.clamp(targetLength, MIN_LENGTH_M, MAX_LENGTH_M);
+    }
+
+    // Interface methods
+
+    public void disable() {
+        setCommand(Command.DISABLED);
+    }
+
+    public void idle() {
+        setCommand(Command.IDLE);
+    }
+
+    public void stow() {
+        setTargetAngle(STOW_ANGLE_DEG);
+        setTargetLength(STOW_LENGTH_M);
+
+        setCommand(Command.STOW);
+    }
+
+    public void rotateTo(double angle) {
+        setTargetAngle(angle);
+        setCommand(Command.ROTATE);
+    }
+
+    public void extendTo(double length) {
+        setTargetLength(length);
+        setCommand(Command.EXTEND);
+    }
+ 
+    public void manual(ManualType type, boolean extend) {
+        switch (type) {
+            case UP:
+                manualVolts_v = MANUAL_VOLTAGE_V;
+                break;
+            case DOWN:
+                manualVolts_v = -MANUAL_VOLTAGE_V;
+                break;
+            default:
+                throw new IllegalArgumentException("invalid type" + type);
+        }
+        
         setCommand(Command.MANUAL);
+        manual = extend ? Manual.EXTEND : Manual.ROTATE;
+        setSubstate(manual);
     }
 
-    public void goToAngle(double angle_deg) {
-        setTargetAngle(angle_deg);
-        setCommand(Command.GO_TO_ANGLE);
+    public void score(ScoreType type) {
+        boolean restart = type != activeScoreType && isCommand(Command.SCORE);
+        activeScoreType = type;
+
+        switch (type) {
+            case HIGH:
+                setTargetAngle(ROTATE_SCORE_HIGH_DEG);
+                setTargetLength(EXTEND_SCORE_HIGH_M);
+                break;
+            case MED:
+                setTargetAngle(ROTATE_SCORE_MED_DEG);
+                setTargetLength(EXTEND_SCORE_MED_M);
+                break;
+            case LOW:
+                setTargetAngle(ROTATE_SCORE_LOW_DEG);
+                setTargetLength(EXTEND_SCORE_LOW_M);
+                break;
+            default:
+                throw new IllegalArgumentException("invalid type: " + type);
+        }
+
+        setCommand(Command.SCORE);
+
+        if (restart) {
+            setSubstate(Score.ROTATE);
+        }
     }
 }

@@ -24,7 +24,7 @@ public class XK80 extends GenericHID {
             int res = (int) ((getRawAxis(x) + 0.7890625) * 5.07);
             return res == y + 1;
         } else if (x < 9) {
-            int res = 0, colshift = (1 - x % 2) * 4, rowshift = ((x - 6) > 0 ? 8 : 0);
+            // int res = 0, colshift = (1 - x % 2) * 4, rowshift = ((x - 6) > 0 ? 8 : 0);
             return getRawButton((x * 8 + y) - 39);
         } else {
             int pov = getPOV();
