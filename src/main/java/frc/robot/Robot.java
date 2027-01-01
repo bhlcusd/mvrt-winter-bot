@@ -26,8 +26,8 @@ import frc.robot.devices.controller.OI;
 import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.drive.Drive;
 import frc.robot.subsystems.obstacles.ObstacleAvoidance;
-import frc.robot.subsystems.arm.Arm;
 import frc.robot.subsystems.intake.Intake;
+import frc.robot.subsystems.intake.IntakeControls;
 import frc.robot.subsystems.tracking.Tracking;
 import frc.robot.subsystems.vision.Vision;
 import frc.robot.util.Controls;
@@ -58,7 +58,6 @@ public class Robot extends LoggedRobot {
     private Controls controls;
     private AutoSelector autoSelector;
     private Auto auto;
-    private Arm arm;
     private Intake intake;
 
     @Override
