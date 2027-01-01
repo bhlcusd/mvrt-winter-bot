@@ -11,6 +11,8 @@ import org.littletonrobotics.junction.Logger;
 public class SS extends SubsystemBase<SS.Command> {
 
     public enum Flag {
+        IDLE, // For semantics sake
+        STOW,
         SCORE_LOW,
         SCORE_MED,
         SCORE_HIGH,
@@ -81,19 +83,31 @@ public class SS extends SubsystemBase<SS.Command> {
 
     @Override
     public void handle() {
-        if (has(Flag.MANUAL_EXTEND_DOWN) || has(Flag.MANUAL_EXTEND_UP)) {
+        // Store flag states for each case for manual
+        boolean extendHeld = has(Flag.MANUAL_EXTEND_DOWN) || has(Flag.MANUAL_EXTEND_UP);
+        boolean rotateHeld = has(Flag.MANUAL_ROTATE_DOWN) || has(Flag.MANUAL_ROTATE_UP);
+        boolean intakeHeld = has(Flag.MANUAL_INTAKE_DOWN) || has(Flag.MANUAL_INTAKE_UP);
+        boolean rollHeld = has(Flag.MANUAL_ROLL_DOWN) || has(Flag.MANUAL_ROLL_UP);
+        boolean armManualHeld = extendHeld || rotateHeld;
+        boolean intakeManualHeld = intakeHeld || rollHeld;
+
+        if (has(Flag.STOW)) {
+            setCommand(Command.STOWING);
+        } else if (extendHeld) {
             manual = has(Flag.MANUAL_EXTEND_DOWN) ? ManualType.DOWN : ManualType.UP;
             manualExtend = true;
+            manualIntake = intakeHeld;
             setCommand(Command.MANUAL);
-        } else if (has(Flag.MANUAL_ROTATE_DOWN) || has(Flag.MANUAL_ROTATE_UP)) {
+        } else if (rotateHeld) {
             manual = has(Flag.MANUAL_ROTATE_DOWN) ? ManualType.DOWN : ManualType.UP;
             manualExtend = false;
+            manualIntake = intakeHeld;
             setCommand(Command.MANUAL);
-        } if (has(Flag.MANUAL_INTAKE_DOWN) || has(Flag.MANUAL_INTAKE_UP)) {
+        } else if (intakeHeld) {
             manual = has(Flag.MANUAL_INTAKE_DOWN) ? ManualType.DOWN : ManualType.UP;
             manualIntake = true;
             setCommand(Command.MANUAL);
-        } else if (has(Flag.MANUAL_ROLL_DOWN) || has(Flag.MANUAL_ROLL_UP)) {
+        } else if (rollHeld) {
             manual = has(Flag.MANUAL_ROLL_DOWN) ? ManualType.DOWN : ManualType.UP;
             manualIntake = false;
             setCommand(Command.MANUAL);
@@ -108,7 +122,7 @@ public class SS extends SubsystemBase<SS.Command> {
 
             setCommand(Command.SCORING);
         } else {
-            setCommand(Command.STOWING);
+            setCommand(Command.IDLE);
         }
         
         switch (getCommand()) {
@@ -121,8 +135,16 @@ public class SS extends SubsystemBase<SS.Command> {
                 intake.stow();
                 break;
             case MANUAL:
-                arm.manual(manual, manualExtend);
-                intake.manual(manual, manualIntake);
+                if (armManualHeld) {
+                    arm.manual(manual, manualExtend);
+                } else {
+                    arm.idle();
+                }
+                if (intakeManualHeld) {
+                    intake.manual(manual, manualIntake);
+                } else {
+                    intake.idle();
+                }
                 break;
             case SCORING:
                 arm.score(score);
