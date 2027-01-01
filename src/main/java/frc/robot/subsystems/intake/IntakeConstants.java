@@ -24,16 +24,17 @@ public final class IntakeConstants {
     public static final double ANGLE_VELOCITY_TOLERANCE_DEGPS = 10.0;
 
     public static final double INTAKE_VELOCITY_DEGPS = 6000.0;
+    public static final double EXPEL_VELOCITY_DEGPS = -6000.0;
 
     public static final double SCORE_SETTLE_TIME_S = 0.2;
     public static final double SCORE_STAGE_TIMEOUT_S = 4.0;
 
     // Intake
-    public static final int INTAKE_MOTOR_ID = 0;
+    public static final int INTAKE_MOTOR_ID = 4;
     public static final String INTAKE_MOTOR_CANBUS = "rio";
     public static final boolean INTAKE_MOTOR_INVERTED = false;
     public static final boolean INTAKE_MOTOR_BRAKE = true;
-    public static final int INTAKE_MOTOR_FOLLOWER_ID = 1;
+    public static final int INTAKE_MOTOR_FOLLOWER_ID = 5;
     public static final MotorAlignmentValue INTAKE_MOTOR_FOLLOWER_ALIGNMENT = MotorAlignmentValue.Opposed;
     
     public static final boolean INTAKE_MOTOR_FOC = true;
@@ -58,7 +59,7 @@ public final class IntakeConstants {
     public static final double INTAKE_MOTOR_SIM_MOI_KGM2 = 0.002;
 
     // Roll motor
-    public static final int ROLL_MOTOR_ID = 2;
+    public static final int ROLL_MOTOR_ID = 6;
     public static final String ROLL_MOTOR_CANBUS = "rio";
     public static final boolean ROLL_MOTOR_INVERTED = false;
     public static final boolean ROLL_MOTOR_BRAKE = true;
@@ -70,9 +71,9 @@ public final class IntakeConstants {
     public static final double ROLL_MOTOR_KV = 8.5;
     public static final double ROLL_MOTOR_KA = 0.03;
     public static final double ROLL_MOTOR_KG = 0.2;
-    public static final double ROLL_MOTOR_KP = 1.6;
+    public static final double ROLL_MOTOR_KP = 12.0;
     public static final double ROLL_MOTOR_KI = 0.0;
-    public static final double ROLL_MOTOR_KD = 0.4;
+    public static final double ROLL_MOTOR_KD = 3.0;
     public static final GravityType ROLL_MOTOR_GRAVITY_TYPE = GravityType.ARM;
 
     public static final double ROLL_MOTOR_MM_CRUISE_VELOCITY_DEGPS = 140.0;

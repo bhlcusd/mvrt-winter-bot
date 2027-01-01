@@ -26,6 +26,8 @@ import frc.robot.devices.controller.OI;
 import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.arm.Arm;
 import frc.robot.subsystems.drive.Drive;
+import frc.robot.subsystems.drive.PathingOverride;
+import frc.robot.subsystems.drive.SwerveInput;
 import frc.robot.subsystems.obstacles.ObstacleAvoidance;
 import frc.robot.subsystems.intake.Intake;
 import frc.robot.subsystems.tracking.Tracking;
@@ -98,14 +100,15 @@ public class Robot extends LoggedRobot {
                 Logger.addDataReceiver(new WPILOGWriter(LogFileUtil.addPathSuffix(logPath, "_sim")));
                 break;
         }
-
-        // Logs PDH/PDP voltage, total current and per-channel currents (auto-detects module type/ID).
+        
         LoggedPowerDistribution.getInstance();
         Logger.start();
 
         instantiateSubsystems();
 
-        vision.enable();
+        if (Constants.currentMode != Constants.Mode.SIM) {
+            vision.enable();
+        }
 
         var modules = new SwerveModuleConstants[] {
                 TunerConstants.FrontLeft,
@@ -180,17 +183,14 @@ public class Robot extends LoggedRobot {
 
     @Override
     public void autonomousInit() {
-        // A simulated camera may still have an observation from the pre-auto pose. Keep that
-        // measurement out of the estimator while Auto establishes the selected start pose.
         vision.disable();
         auto = new Auto(autoSelector.getSelected());
         auto.setAntiBeachEnabled(autoSelector.isAntiBeachEnabled());
         drive.setCollisionCorrectionEnabled(autoSelector.isHitCorrectionEnabled());
+        drive.setOverride(PathingOverride.NONE);
+        drive.setInput(new SwerveInput(0, 0, 0));
         auto.start();
         vision.resetPose(drive.getPose());
-        // Photon sim is currently driven from Drive's estimated pose. Fusing those delayed
-        // observations back into the same estimator creates a feedback loop that moves and spins
-        // an otherwise correctly reset autonomous pose. Keep vision available on the real robot.
         if (Constants.currentMode != Constants.Mode.SIM) {
             vision.enable();
         }
@@ -206,7 +206,11 @@ public class Robot extends LoggedRobot {
             auto.stop();
         }
 
-        vision.enable();
+        if (Constants.currentMode != Constants.Mode.SIM) {
+            vision.enable();
+        } else {
+            vision.disable();
+        }
         controls.init();
     }
 
@@ -240,14 +244,7 @@ public class Robot extends LoggedRobot {
         intake = Intake.getInstance();
         arm = Arm.getInstance();
 
-        controls = null; // TODO: Add ControlScheme!!!
-
-        // Precautionary check since Controls isn't a registry (why are we even using controls if there is no service to switch between multiple controls on-the-fly?) 
-        // (btw, there is no documentation for how Controls is supposed to work. Controls is an empty class (should be abstract/interface) and ArmControls is the only available control so Drive doesn't work)
-        // By default, this should be ControlScheme since it manages flags for SS
-        if (controls == null) {
-            throw new IllegalStateException("controls not initialized!");
-        }
+        controls = new ControlScheme(superstructure, drive);
     }
 
 }

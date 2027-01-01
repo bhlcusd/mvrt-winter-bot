@@ -21,7 +21,7 @@ public class Intake2d {
 		this.name = name;
 
 		this.mech = new LoggedMechanism2d(VISUALIZER_WIDTH, VISUALIZER_HEIGHT);
-		LoggedMechanismRoot2d root = mech.getRoot(name, VISUALIZER_WIDTH / 4, VISUALIZER_HEIGHT * 3 / 4);
+		LoggedMechanismRoot2d root = mech.getRoot("IntakeRoot", VISUALIZER_WIDTH / 4, VISUALIZER_HEIGHT * 3 / 4);
 
 		this.intake = root.append(new LoggedMechanismLigament2d("Intake", INTAKE_LENGTH, INTAKE_ANGLE, LINE_WIDTH, color));
 		this.roll = root.append(new LoggedMechanismLigament2d("Roll", ROLL_LENGTH, ROLL_ANGLE, LINE_WIDTH, color));

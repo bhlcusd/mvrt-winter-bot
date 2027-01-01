@@ -36,7 +36,6 @@ public class Arm extends SubsystemBase<Arm.Command> {
     }
 
     public enum Score {
-        RETRACT,
         ROTATE,
         EXTEND,
         HOLDING
@@ -48,14 +47,13 @@ public class Arm extends SubsystemBase<Arm.Command> {
     private final Motor extendMotor;
 
     private final Arm2d measured2d = new Arm2d(scope() + "/Measured2d", new Color8Bit(255, 0, 0));
-    private final Arm2d setpoint2d = new Arm2d(scope() + "/Setpoint2d", new Color8Bit(100, 100, 100));
+    private final Arm2d setpoint2d = new Arm2d(scope() + "/Setpoint2d", new Color8Bit(0, 255, 0));
 
     private double targetAngle_deg = STOW_ANGLE_DEG;
     private double targetLength_m = STOW_LENGTH_M;
 
     private double holdAngle_deg = STOW_ANGLE_DEG;
     private double holdLength_m = STOW_LENGTH_M;
-    private double heldAngle_deg = STOW_ANGLE_DEG;
 
     private ScoreType activeScoreType;
 
@@ -210,25 +208,16 @@ public class Arm extends SubsystemBase<Arm.Command> {
                         break;
                 }
                 break;
-            case STOW: // Stow should retract and then reach the score position, so it functions like score; separate Command is for semantics
+            case STOW:
+                rotateMotor.setMotionMagic(targetAngle_deg);
+                extendMotor.setMotionMagic(targetLength_m);
+                break;
             case SCORE: 
                 if (firstLoop()) {
-                    setSubstate(Score.RETRACT);
+                    setSubstate(Score.ROTATE);
                 }
 
                 switch ((Score) getSubstate()) {
-                    case RETRACT:
-                        if (substateInit()) {
-                            heldAngle_deg = getCurrentAngle();
-                        }
-
-                        rotateMotor.setMotionMagic(heldAngle_deg);
-                        extendMotor.setMotionMagic(STOW_LENGTH_M);
-
-                        if ((lengthSettledAt(STOW_LENGTH_M) && substateElapsed(SCORE_SETTLE_TIME_S)) || substateElapsed(SCORE_STAGE_TIMEOUT_S)) {
-                            setSubstate(Score.ROTATE);
-                        }
-                        break;
                     case ROTATE:
                         rotateMotor.setMotionMagic(targetAngle_deg);
                         extendMotor.setMotionMagic(STOW_LENGTH_M);
@@ -275,10 +264,6 @@ public class Arm extends SubsystemBase<Arm.Command> {
 
     private boolean lengthSettled() {
         return atTargetLength() && Math.abs(extendMotor.getVelocity()) < LENGTH_VELOCITY_TOLERANCE_MPS;
-    }
-
-    private boolean lengthSettledAt(double length_m) {
-        return atLength(length_m) && Math.abs(extendMotor.getVelocity()) < LENGTH_VELOCITY_TOLERANCE_MPS;
     }
 
     public double getCurrentLength() {
@@ -365,7 +350,7 @@ public class Arm extends SubsystemBase<Arm.Command> {
         setCommand(Command.SCORE);
 
         if (restart) {
-            setSubstate(Score.RETRACT);
+            setSubstate(Score.ROTATE);
         }
     }
 }
