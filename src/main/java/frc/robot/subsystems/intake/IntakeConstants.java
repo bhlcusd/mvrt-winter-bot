@@ -71,9 +71,9 @@ public final class IntakeConstants {
     public static final double ROLL_MOTOR_KV = 8.5;
     public static final double ROLL_MOTOR_KA = 0.03;
     public static final double ROLL_MOTOR_KG = 0.2;
-    public static final double ROLL_MOTOR_KP = 1.6;
+    public static final double ROLL_MOTOR_KP = 12.0;
     public static final double ROLL_MOTOR_KI = 0.0;
-    public static final double ROLL_MOTOR_KD = 0.4;
+    public static final double ROLL_MOTOR_KD = 3.0;
     public static final GravityType ROLL_MOTOR_GRAVITY_TYPE = GravityType.ARM;
 
     public static final double ROLL_MOTOR_MM_CRUISE_VELOCITY_DEGPS = 140.0;
