@@ -27,7 +27,7 @@ import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.drive.Drive;
 import frc.robot.subsystems.obstacles.ObstacleAvoidance;
 import frc.robot.subsystems.arm.Arm;
-import frc.robot.subsystems.arm.ArmControls;
+import frc.robot.subsystems.intake.Intake;
 import frc.robot.subsystems.tracking.Tracking;
 import frc.robot.subsystems.vision.Vision;
 import frc.robot.util.Controls;
@@ -59,6 +59,7 @@ public class Robot extends LoggedRobot {
     private AutoSelector autoSelector;
     private Auto auto;
     private Arm arm;
+    private Intake intake;
 
     @Override
     public void robotInit() {
@@ -143,6 +144,7 @@ public class Robot extends LoggedRobot {
         tracking.periodic();
         drive.periodic();
         vision.periodic();
+        intake.periodic();
         arm.periodic();
 
         Logger.recordOutput("Practice/Pose1", new Pose2d(7.3, 2.12, new Rotation2d(0.0)));
@@ -235,9 +237,17 @@ public class Robot extends LoggedRobot {
         tracking = Tracking.getInstance();
         superstructure = SS.getInstance();
         autoSelector = new AutoSelector();
+        intake = Intake.getInstance();
         arm = Arm.getInstance();
 
-        controls = new ArmControls(arm);
+        controls = null; // TODO: Add ControlScheme!!!
+
+        // Precautionary check since Controls isn't a registry (why are we even using controls if there is no service to switch between multiple controls on-the-fly?) 
+        // (btw, there is no documentation for how Controls is supposed to work. Controls is an empty class (should be abstract/interface) and ArmControls is the only available control so Drive doesn't work)
+        // By default, this should be ControlScheme since it manages flags for SS
+        if (controls == null) {
+            throw new IllegalStateException("controls not initialized!");
+        }
     }
 
 }

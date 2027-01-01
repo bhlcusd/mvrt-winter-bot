@@ -2,6 +2,7 @@ package frc.robot.application.superstructure;
 
 import frc.robot.subsystems.SubsystemBase;
 import frc.robot.subsystems.arm.Arm;
+import frc.robot.subsystems.intake.Intake;
 
 import java.util.EnumSet;
 
@@ -16,7 +17,11 @@ public class SS extends SubsystemBase<SS.Command> {
         MANUAL_EXTEND_UP,
         MANUAL_EXTEND_DOWN,
         MANUAL_ROTATE_UP,
-        MANUAL_ROTATE_DOWN
+        MANUAL_ROTATE_DOWN,
+        MANUAL_INTAKE_UP,
+        MANUAL_INTAKE_DOWN,
+        MANUAL_ROLL_UP,
+        MANUAL_ROLL_DOWN
     }
 
     public enum Command {
@@ -44,9 +49,12 @@ public class SS extends SubsystemBase<SS.Command> {
     private final EnumSet<Flag> flags = EnumSet.noneOf(Flag.class);
 
     private final Arm arm;
+    private final Intake intake;
 
     private ManualType manual;
     private boolean manualExtend;
+    private boolean manualIntake;
+
     private ScoreType score;
 
     public static SS getInstance() {
@@ -61,6 +69,7 @@ public class SS extends SubsystemBase<SS.Command> {
         super("Superstructure");
 
         arm = Arm.getInstance();
+        intake = Intake.getInstance();
 
         setCommand(Command.IDLE);
     }
@@ -80,6 +89,14 @@ public class SS extends SubsystemBase<SS.Command> {
             manual = has(Flag.MANUAL_ROTATE_DOWN) ? ManualType.DOWN : ManualType.UP;
             manualExtend = false;
             setCommand(Command.MANUAL);
+        } if (has(Flag.MANUAL_INTAKE_DOWN) || has(Flag.MANUAL_INTAKE_UP)) {
+            manual = has(Flag.MANUAL_INTAKE_DOWN) ? ManualType.DOWN : ManualType.UP;
+            manualIntake = true;
+            setCommand(Command.MANUAL);
+        } else if (has(Flag.MANUAL_ROLL_DOWN) || has(Flag.MANUAL_ROLL_UP)) {
+            manual = has(Flag.MANUAL_ROLL_DOWN) ? ManualType.DOWN : ManualType.UP;
+            manualIntake = false;
+            setCommand(Command.MANUAL);
         } else if (has(Flag.SCORE_LOW) || has(Flag.SCORE_MED) || has(Flag.SCORE_HIGH)) {
             if (has(Flag.SCORE_HIGH)) {
                 score = ScoreType.HIGH;
@@ -96,16 +113,20 @@ public class SS extends SubsystemBase<SS.Command> {
         
         switch (getCommand()) {
             case IDLE:
-                arm.idle();    
+                arm.idle();
+                intake.idle();
                 break;
             case STOWING:
                 arm.stow();
+                intake.stow();
                 break;
             case MANUAL:
                 arm.manual(manual, manualExtend);
+                intake.manual(manual, manualIntake);
                 break;
             case SCORING:
                 arm.score(score);
+                intake.score(score);
                 break;
             default:
                 throw new IllegalArgumentException("invalid command: " + getCommand());
