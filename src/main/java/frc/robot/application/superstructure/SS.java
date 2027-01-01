@@ -1,6 +1,7 @@
 package frc.robot.application.superstructure;
 
 import frc.robot.subsystems.SubsystemBase;
+import frc.robot.subsystems.arm.Arm;
 import frc.robot.subsystems.intake.Intake;
 
 import java.util.EnumSet;
@@ -13,6 +14,10 @@ public class SS extends SubsystemBase<SS.Command> {
         SCORE_LOW,
         SCORE_MED,
         SCORE_HIGH,
+        MANUAL_EXTEND_UP,
+        MANUAL_EXTEND_DOWN,
+        MANUAL_ROTATE_UP,
+        MANUAL_ROTATE_DOWN,
         MANUAL_INTAKE_UP,
         MANUAL_INTAKE_DOWN,
         MANUAL_ROLL_UP,
@@ -21,11 +26,12 @@ public class SS extends SubsystemBase<SS.Command> {
 
     public enum Command {
         IDLE,
-        MANUAL,
         STOWING,
+        MANUAL,
         SCORING
     }
 
+    /// Holds the preferred state for manual operation. Subsystems should accept this in their manual() or equivalent methods.
     public enum ManualType {
         UP,
         DOWN
@@ -41,22 +47,27 @@ public class SS extends SubsystemBase<SS.Command> {
 
     private final EnumSet<Flag> flags = EnumSet.noneOf(Flag.class);
 
+    private final Arm arm;
     private final Intake intake;
 
     private ManualType manual;
+    private boolean manualExtend;
     private boolean manualIntake;
+
     private ScoreType score;
 
     public static SS getInstance() {
         if (instance == null) {
             instance = new SS();
         }
+
         return instance;
     }
 
     private SS() {
         super("Superstructure");
 
+        arm = Arm.getInstance();
         intake = Intake.getInstance();
 
         setCommand(Command.IDLE);
@@ -69,7 +80,15 @@ public class SS extends SubsystemBase<SS.Command> {
 
     @Override
     public void handle() {
-        if (has(Flag.MANUAL_INTAKE_DOWN) || has(Flag.MANUAL_INTAKE_UP)) {
+        if (has(Flag.MANUAL_EXTEND_DOWN) || has(Flag.MANUAL_EXTEND_UP)) {
+            manual = has(Flag.MANUAL_EXTEND_DOWN) ? ManualType.DOWN : ManualType.UP;
+            manualExtend = true;
+            setCommand(Command.MANUAL);
+        } else if (has(Flag.MANUAL_ROTATE_DOWN) || has(Flag.MANUAL_ROTATE_UP)) {
+            manual = has(Flag.MANUAL_ROTATE_DOWN) ? ManualType.DOWN : ManualType.UP;
+            manualExtend = false;
+            setCommand(Command.MANUAL);
+        } if (has(Flag.MANUAL_INTAKE_DOWN) || has(Flag.MANUAL_INTAKE_UP)) {
             manual = has(Flag.MANUAL_INTAKE_DOWN) ? ManualType.DOWN : ManualType.UP;
             manualIntake = true;
             setCommand(Command.MANUAL);
@@ -77,7 +96,7 @@ public class SS extends SubsystemBase<SS.Command> {
             manual = has(Flag.MANUAL_ROLL_DOWN) ? ManualType.DOWN : ManualType.UP;
             manualIntake = false;
             setCommand(Command.MANUAL);
-        } else if (has(Flag.SCORE_HIGH) || has(Flag.SCORE_MED) || has(Flag.SCORE_LOW)) {
+        } else if (has(Flag.SCORE_LOW) || has(Flag.SCORE_MED) || has(Flag.SCORE_HIGH)) {
             if (has(Flag.SCORE_HIGH)) {
                 score = ScoreType.HIGH;
             } else if (has(Flag.SCORE_MED)) {
@@ -90,18 +109,22 @@ public class SS extends SubsystemBase<SS.Command> {
         } else {
             setCommand(Command.STOWING);
         }
-
+        
         switch (getCommand()) {
             case IDLE:
+                arm.idle();
                 intake.idle();
                 break;
             case STOWING:
+                arm.stow();
                 intake.stow();
                 break;
             case MANUAL:
+                arm.manual(manual, manualExtend);
                 intake.manual(manual, manualIntake);
                 break;
             case SCORING:
+                arm.score(score);
                 intake.score(score);
                 break;
             default:

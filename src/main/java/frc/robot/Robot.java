@@ -13,7 +13,6 @@
 
 package frc.robot;
 
-
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.wpilibj.Threads;
@@ -97,7 +96,6 @@ public class Robot extends LoggedRobot {
                 Logger.setReplaySource(new WPILOGReader(logPath));
                 Logger.addDataReceiver(new WPILOGWriter(LogFileUtil.addPathSuffix(logPath, "_sim")));
                 break;
-
         }
 
         // Logs PDH/PDP voltage, total current and per-channel currents (auto-detects module type/ID).
@@ -126,7 +124,6 @@ public class Robot extends LoggedRobot {
         if (Constants.currentMode == Constants.Mode.SIM) {
             drive.resetGyroAndPose(0.0, SIM_START_POSE);
         }
-        
     }
 
     @Override
@@ -136,15 +133,18 @@ public class Robot extends LoggedRobot {
         if (DriverStation.isTeleopEnabled()) {
             controls.update();
         }
+
         if (DriverStation.isAutonomous() && auto != null) {
             auto.periodic();
         }
+
         superstructure.periodic();
         obstacles.periodic();
         tracking.periodic();
         drive.periodic();
         vision.periodic();
         intake.periodic();
+        arm.periodic();
 
         Logger.recordOutput("Practice/Pose1", new Pose2d(7.3, 2.12, new Rotation2d(0.0)));
         Logger.recordOutput("Practice/Pose2", new Pose2d(8.713, 2.12, new Rotation2d(0.0)));
@@ -166,12 +166,15 @@ public class Robot extends LoggedRobot {
         if (OI.DR.getAButtonPressed()) {
             autoSelector.nextAuto();
         }
+
         if (OI.DR.getXButtonPressed()) {
             autoSelector.toggleHitCorrection();
         }
+
         if (OI.DR.getYButtonPressed()) {
             autoSelector.toggleAntiBeach();
         }
+
     }
 
     @Override
@@ -201,6 +204,7 @@ public class Robot extends LoggedRobot {
         if (auto != null) {
             auto.stop();
         }
+
         vision.enable();
         controls.init();
     }
@@ -233,8 +237,9 @@ public class Robot extends LoggedRobot {
         superstructure = SS.getInstance();
         autoSelector = new AutoSelector();
         intake = Intake.getInstance();
+        arm = Arm.getInstance();
 
-        controls = new IntakeControls(intake); // Test intake only
+        controls = null; // TODO: Add ControlScheme!!!
 
         // Precautionary check since Controls isn't a registry (why are we even using controls if there is no service to switch between multiple controls on-the-fly?) 
         // (btw, there is no documentation for how Controls is supposed to work. Controls is an empty class (should be abstract/interface) and ArmControls is the only available control so Drive doesn't work)

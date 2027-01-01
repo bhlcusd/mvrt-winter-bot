@@ -1,7 +1,6 @@
 package frc.robot.util;
 
 import edu.wpi.first.math.kinematics.ChassisSpeeds;
-import frc.robot.constants.Constants;
 
 public class ChassisAcceleration {
 
