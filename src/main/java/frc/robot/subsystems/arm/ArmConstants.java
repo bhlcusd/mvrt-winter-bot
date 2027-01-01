@@ -11,11 +11,19 @@ public final class ArmConstants {
 
     // Controls
     public static final double STOW_ANGLE_DEG = 0.0;
+    public static final double MIN_ANGLE_DEG = 0.0;
+    public static final double MAX_ANGLE_DEG = 90.0;
     public static final double ANGLE_TOLERANCE_DEG = 1.5;
+    public static final double ANGLE_VELOCITY_TOLERANCE_DEGPS = 5.0;
 
     public static final double STOW_LENGTH_M = 0.65;
-    public static final double TARGET_LENGTH_M = 12.0;
+    public static final double MIN_LENGTH_M = 0.65;
+    public static final double MAX_LENGTH_M = 2.0;
     public static final double LENGTH_TOLERANCE_M = 0.02;
+    public static final double LENGTH_VELOCITY_TOLERANCE_MPS = 0.05;
+
+    public static final double SCORE_SETTLE_TIME_S = 0.2;
+    public static final double SCORE_STAGE_TIMEOUT_S = 4.0;
 
     // NOTE: These values are just guesstimates, they have no real bearing (they can be changed at any time)
     public static final double EXTEND_SCORE_LOW_M = 0.75;

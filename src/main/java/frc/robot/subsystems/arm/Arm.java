@@ -2,6 +2,7 @@ package frc.robot.subsystems.arm;
 
 import org.littletonrobotics.junction.Logger;
 
+import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.wpilibj.util.Color8Bit;
 
 import static frc.robot.subsystems.arm.ArmConstants.*;
@@ -12,7 +13,6 @@ import frc.robot.devices.motor.Motor;
 import frc.robot.devices.motor.MotorConfig;
 import frc.robot.subsystems.SubsystemBase; 
 
-// TODO: find constant values for PID and MM | update Robot and SS
 public class Arm extends SubsystemBase<Arm.Command> {
 
     public enum Command {
@@ -47,10 +47,17 @@ public class Arm extends SubsystemBase<Arm.Command> {
     private final Motor rotateMotor;
     private final Motor extendMotor;
 
-    private final Arm2d arm2d = new Arm2d("Arm2d", new Color8Bit(255, 0, 0));
+    private final Arm2d measured2d = new Arm2d(scope() + "/Measured2d", new Color8Bit(255, 0, 0));
+    private final Arm2d setpoint2d = new Arm2d(scope() + "/Setpoint2d", new Color8Bit(100, 100, 100));
 
-    private double targetAngle_deg;
-    private double targetLength_m;
+    private double targetAngle_deg = STOW_ANGLE_DEG;
+    private double targetLength_m = STOW_LENGTH_M;
+
+    private double holdAngle_deg = STOW_ANGLE_DEG;
+    private double holdLength_m = STOW_LENGTH_M;
+    private double heldAngle_deg = STOW_ANGLE_DEG;
+
+    private ScoreType activeScoreType;
 
     private Manual manual;
     private double manualVolts_v;
@@ -92,8 +99,8 @@ public class Arm extends SubsystemBase<Arm.Command> {
             .withSim(EXTEND_MOTOR_SIM_MOTOR, EXTEND_MOTOR_SIM_GEARING, EXTEND_MOTOR_SIM_MOI_KGM2)
             .withMeasurementUnit(EXTEND_MOTOR_MEASUREMENT_UNIT);
         
-        this.rotateMotor = new Motor("RotateMotorPair", "arm", rotateMotorConfig);
-        this.extendMotor = new Motor("ExtendMotorPair", "arm", extendMotorConfig);
+        this.rotateMotor = new Motor("RotateMotorPair", scope(), rotateMotorConfig);
+        this.extendMotor = new Motor("ExtendMotorPair", scope(), extendMotorConfig);
 
         setCommand(Command.IDLE);
     }
@@ -106,14 +113,20 @@ public class Arm extends SubsystemBase<Arm.Command> {
 
     @Override
     public void outputPeriodic() {
-        arm2d.setArmAngle(getCurrentAngle());
-        arm2d.setArmLength(getCurrentLength());
-        arm2d.periodic();
+        measured2d.setArmAngle(getCurrentAngle());
+        measured2d.setArmLength(getCurrentLength());
+        measured2d.periodic();
 
-        Logger.recordOutput("Arm/Angle_deg", getCurrentAngle());
-        Logger.recordOutput("Arm/AngleVelocity_degps", rotateMotor.getVelocity());
-        Logger.recordOutput("Arm/Length_m", getCurrentLength());
-        Logger.recordOutput("Arm/LengthVelocity_mps", extendMotor.getVelocity());
+        setpoint2d.setArmAngle(targetAngle_deg);
+        setpoint2d.setArmLength(targetLength_m);
+        setpoint2d.periodic();
+
+        Logger.recordOutput(scope() + "/Angle_deg", getCurrentAngle());
+        Logger.recordOutput(scope() + "/TargetAngle_deg", targetAngle_deg);
+        Logger.recordOutput(scope() + "/AngleVelocity_degps", rotateMotor.getVelocity());
+        Logger.recordOutput(scope() + "/Length_m", getCurrentLength());
+        Logger.recordOutput(scope() + "/TargetLength_m", targetLength_m);
+        Logger.recordOutput(scope() + "/LengthVelocity_mps", extendMotor.getVelocity());
     }
 
     @Override
@@ -126,10 +139,6 @@ public class Arm extends SubsystemBase<Arm.Command> {
             case IDLE:
                 rotateMotor.setMotionMagic(targetAngle_deg);
                 extendMotor.setMotionMagic(targetLength_m);
-                break;
-            case STOW:
-                rotateMotor.setMotionMagic(STOW_ANGLE_DEG);
-                extendMotor.setMotionMagic(STOW_LENGTH_M);
                 break;
             case MANUAL:
                 if (firstLoop()) {
@@ -153,16 +162,18 @@ public class Arm extends SubsystemBase<Arm.Command> {
                 break;
             case ROTATE: // rotates the entire arm-elevator + intake
                 if (firstLoop()) {
+                    holdLength_m = getCurrentLength();
                     setSubstate(Travel.MOVING);
                 }
-            
+
                 switch ((Travel) getSubstate()) {
                     case MOVING:
-                        if (atTargetAngle()) {
+                        if (angleSettled()) {
                             setSubstate(Travel.HOLDING);
                         }
 
                         rotateMotor.setMotionMagic(targetAngle_deg);
+                        extendMotor.setMotionMagic(holdLength_m);
                         break;
                     case HOLDING:
                         if (!atTargetAngle()) {
@@ -170,20 +181,23 @@ public class Arm extends SubsystemBase<Arm.Command> {
                         }
 
                         rotateMotor.setMotionMagic(targetAngle_deg);
+                        extendMotor.setMotionMagic(holdLength_m);
                         break;
                 }
                 break;
             case EXTEND:
                 if (firstLoop()) {
+                    holdAngle_deg = getCurrentAngle();
                     setSubstate(Travel.MOVING);
                 }
 
                 switch ((Travel) getSubstate()) {
                     case MOVING:
-                        if (atTargetLength()) {
+                        if (lengthSettled()) {
                             setSubstate(Travel.HOLDING);
                         }
 
+                        rotateMotor.setMotionMagic(holdAngle_deg);
                         extendMotor.setMotionMagic(targetLength_m);
                         break;
                     case HOLDING:
@@ -191,21 +205,27 @@ public class Arm extends SubsystemBase<Arm.Command> {
                             setSubstate(Travel.MOVING);
                         }
 
+                        rotateMotor.setMotionMagic(holdAngle_deg);
                         extendMotor.setMotionMagic(targetLength_m);
                         break;
                 }
                 break;
-            case SCORE:
+            case STOW: // Stow should retract and then reach the score position, so it functions like score; separate Command is for semantics
+            case SCORE: 
                 if (firstLoop()) {
                     setSubstate(Score.RETRACT);
                 }
 
                 switch ((Score) getSubstate()) {
                     case RETRACT:
-                        rotateMotor.setMotionMagic(getCurrentAngle());
+                        if (substateInit()) {
+                            heldAngle_deg = getCurrentAngle();
+                        }
+
+                        rotateMotor.setMotionMagic(heldAngle_deg);
                         extendMotor.setMotionMagic(STOW_LENGTH_M);
-                        
-                        if (atLength(STOW_LENGTH_M)) {
+
+                        if ((lengthSettledAt(STOW_LENGTH_M) && substateElapsed(SCORE_SETTLE_TIME_S)) || substateElapsed(SCORE_STAGE_TIMEOUT_S)) {
                             setSubstate(Score.ROTATE);
                         }
                         break;
@@ -213,7 +233,7 @@ public class Arm extends SubsystemBase<Arm.Command> {
                         rotateMotor.setMotionMagic(targetAngle_deg);
                         extendMotor.setMotionMagic(STOW_LENGTH_M);
 
-                        if (atTargetAngle()) {
+                        if ((angleSettled() && substateElapsed(SCORE_SETTLE_TIME_S)) || substateElapsed(SCORE_STAGE_TIMEOUT_S)) {
                             setSubstate(Score.EXTEND);
                         }
                         break;
@@ -221,7 +241,7 @@ public class Arm extends SubsystemBase<Arm.Command> {
                         rotateMotor.setMotionMagic(targetAngle_deg);
                         extendMotor.setMotionMagic(targetLength_m);
 
-                        if (atTargetLength()) {
+                        if ((lengthSettled() && substateElapsed(SCORE_SETTLE_TIME_S)) || substateElapsed(SCORE_STAGE_TIMEOUT_S)) {
                             setSubstate(Score.HOLDING);
                         }
                         break;
@@ -230,7 +250,7 @@ public class Arm extends SubsystemBase<Arm.Command> {
                         extendMotor.setMotionMagic(targetLength_m);
                         break;
                 }
-                
+
                 break;
             default:
                 throw new IllegalArgumentException("invalid command: " + getCommand());
@@ -241,16 +261,24 @@ public class Arm extends SubsystemBase<Arm.Command> {
         return Math.abs(getCurrentAngle() - targetAngle_deg) < ANGLE_TOLERANCE_DEG;
     }
 
-    public boolean atAngle(double angle_deg) {
-        return Math.abs(getCurrentAngle() - angle_deg) < ANGLE_TOLERANCE_DEG;
-    }
-
     public boolean atTargetLength() {
         return Math.abs(getCurrentLength() - targetLength_m) < LENGTH_TOLERANCE_M;
     }
 
     public boolean atLength(double length_m) {
         return Math.abs(getCurrentLength() - length_m) < LENGTH_TOLERANCE_M;
+    }
+
+    private boolean angleSettled() {
+        return atTargetAngle() && Math.abs(rotateMotor.getVelocity()) < ANGLE_VELOCITY_TOLERANCE_DEGPS;
+    }
+
+    private boolean lengthSettled() {
+        return atTargetLength() && Math.abs(extendMotor.getVelocity()) < LENGTH_VELOCITY_TOLERANCE_MPS;
+    }
+
+    private boolean lengthSettledAt(double length_m) {
+        return atLength(length_m) && Math.abs(extendMotor.getVelocity()) < LENGTH_VELOCITY_TOLERANCE_MPS;
     }
 
     public double getCurrentLength() {
@@ -262,11 +290,11 @@ public class Arm extends SubsystemBase<Arm.Command> {
     }
 
     public void setTargetAngle(double targetAngle) {
-        this.targetAngle_deg = targetAngle;
+        this.targetAngle_deg = MathUtil.clamp(targetAngle, MIN_ANGLE_DEG, MAX_ANGLE_DEG);
     }
 
     public void setTargetLength(double targetLength) {
-        this.targetLength_m = targetLength;
+        this.targetLength_m = MathUtil.clamp(targetLength, MIN_LENGTH_M, MAX_LENGTH_M);
     }
 
     // Interface methods
@@ -297,10 +325,10 @@ public class Arm extends SubsystemBase<Arm.Command> {
     }
  
     public void manual(ManualType type, boolean extend) {
-        // Retrieve manual values based on type
         switch (type) {
             case UP:
                 manualVolts_v = MANUAL_VOLTAGE_V;
+                break;
             case DOWN:
                 manualVolts_v = -MANUAL_VOLTAGE_V;
                 break;
@@ -314,24 +342,30 @@ public class Arm extends SubsystemBase<Arm.Command> {
     }
 
     public void score(ScoreType type) {
-        // Handle scoring positions here by calling rotateTo/extendTo
+        boolean restart = type != activeScoreType && isCommand(Command.SCORE);
+        activeScoreType = type;
+
         switch (type) {
             case HIGH:
-                targetAngle_deg = ROTATE_SCORE_HIGH_DEG;
-                targetLength_m = EXTEND_SCORE_HIGH_M;
+                setTargetAngle(ROTATE_SCORE_HIGH_DEG);
+                setTargetLength(EXTEND_SCORE_HIGH_M);
                 break;
             case MED:
-                targetAngle_deg = ROTATE_SCORE_MED_DEG;
-                targetLength_m = EXTEND_SCORE_MED_M;
+                setTargetAngle(ROTATE_SCORE_MED_DEG);
+                setTargetLength(EXTEND_SCORE_MED_M);
                 break;
             case LOW:
-                targetAngle_deg = ROTATE_SCORE_LOW_DEG;
-                targetLength_m = EXTEND_SCORE_LOW_M;
+                setTargetAngle(ROTATE_SCORE_LOW_DEG);
+                setTargetLength(EXTEND_SCORE_LOW_M);
                 break;
             default:
                 throw new IllegalArgumentException("invalid type: " + type);
         }
 
         setCommand(Command.SCORE);
+
+        if (restart) {
+            setSubstate(Score.RETRACT);
+        }
     }
 }
