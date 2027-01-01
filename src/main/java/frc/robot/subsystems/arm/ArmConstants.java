@@ -26,6 +26,8 @@ public final class ArmConstants {
     public static final double ROTATE_SCORE_MED_DEG = 45;
     public static final double ROTATE_SCORE_HIGH_DEG = 60;
 
+    public static final double MANUAL_VOLTAGE_V = 2.5;
+
     // Rotate
     public static final MeasurementUnit ROTATE_MOTOR_MEASUREMENT_UNIT = MeasurementUnit.DEGREES;
     public static final GravityType ROTATE_MOTOR_GRAVITY_TYPE = GravityType.ARM;
@@ -55,8 +57,6 @@ public final class ArmConstants {
     public static final double ROTATE_MOTOR_SIM_GEARING = 70.0;
     public static final double ROTATE_MOTOR_SIM_MOI_KGM2 = 6.0;
 
-    public static final double ROTATE_MOTOR_MANUAL_VOLTAGE_V = 2.5;
-
     // Extend
     public static final MeasurementUnit EXTEND_MOTOR_MEASUREMENT_UNIT = MeasurementUnit.METERS;
     public static final GravityType EXTEND_MOTOR_GRAVITY_TYPE = GravityType.ELEVATOR;
@@ -85,8 +85,6 @@ public final class ArmConstants {
     public static final DCMotor EXTEND_MOTOR_SIM_MOTOR = DCMotor.getKrakenX60Foc(2);
     public static final double EXTEND_MOTOR_SIM_GEARING = 23.14;
     public static final double EXTEND_MOTOR_SIM_MOI_KGM2 = 0.10;
-
-    public static final double EXTEND_MOTOR_MANUAL_VOLTAGE_V = 2;
 
     // Arm2d
     public static final double VISUALIZER_WIDTH = 10;

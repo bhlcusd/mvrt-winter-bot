@@ -52,8 +52,8 @@ public class Arm extends SubsystemBase<Arm.Command> {
     private double targetAngle_deg;
     private double targetLength_m;
 
-    private double manualExtendVolts_v;
-    private double manualRotateVolts_v;
+    private Manual manual;
+    private double manualVolts_v;
 
     public static Arm getInstance() {
         if (instance == null) {
@@ -131,9 +131,25 @@ public class Arm extends SubsystemBase<Arm.Command> {
                 rotateMotor.setMotionMagic(STOW_ANGLE_DEG);
                 extendMotor.setMotionMagic(STOW_LENGTH_M);
                 break;
-            case MANUAL: 
-                rotateMotor.setVoltage(manualRotateVolts_v);
-                extendMotor.setVoltage(manualExtendVolts_v);
+            case MANUAL:
+                if (firstLoop()) {
+                    if (manual == null) {
+                        manual = Manual.ROTATE;
+                    }
+
+                    setSubstate(manual);
+                }
+
+                switch ((Manual) getSubstate()) {
+                    case ROTATE:
+                        rotateMotor.setVoltage(manualVolts_v);
+                        extendMotor.stop();
+                        break;
+                    case EXTEND:
+                        rotateMotor.stop();
+                        extendMotor.setVoltage(manualVolts_v);
+                        break;
+                }
                 break;
             case ROTATE: // rotates the entire arm-elevator + intake
                 if (firstLoop()) {
@@ -157,7 +173,7 @@ public class Arm extends SubsystemBase<Arm.Command> {
                         break;
                 }
                 break;
-            case EXTEND: // extends the elevator inside arm
+            case EXTEND:
                 if (firstLoop()) {
                     setSubstate(Travel.MOVING);
                 }
@@ -172,7 +188,7 @@ public class Arm extends SubsystemBase<Arm.Command> {
                         break;
                     case HOLDING:
                         if (!atTargetLength()) {
-                            setSubstate(Travel.HOLDING);
+                            setSubstate(Travel.MOVING);
                         }
 
                         extendMotor.setMotionMagic(targetLength_m);
@@ -214,6 +230,8 @@ public class Arm extends SubsystemBase<Arm.Command> {
                         extendMotor.setMotionMagic(targetLength_m);
                         break;
                 }
+                
+                break;
             default:
                 throw new IllegalArgumentException("invalid command: " + getCommand());
         }
@@ -262,6 +280,9 @@ public class Arm extends SubsystemBase<Arm.Command> {
     }
 
     public void stow() {
+        setTargetAngle(STOW_ANGLE_DEG);
+        setTargetLength(STOW_LENGTH_M);
+
         setCommand(Command.STOW);
     }
 
@@ -279,24 +300,17 @@ public class Arm extends SubsystemBase<Arm.Command> {
         // Retrieve manual values based on type
         switch (type) {
             case UP:
-                if (extend) {
-                    manualExtendVolts_v = EXTEND_MOTOR_MANUAL_VOLTAGE_V;
-                } else {
-                    manualRotateVolts_v = ROTATE_MOTOR_MANUAL_VOLTAGE_V;
-                }
-                break;
+                manualVolts_v = MANUAL_VOLTAGE_V;
             case DOWN:
-                if (extend) {
-                    manualExtendVolts_v = -EXTEND_MOTOR_MANUAL_VOLTAGE_V;
-                } else {
-                    manualRotateVolts_v = -ROTATE_MOTOR_MANUAL_VOLTAGE_V;
-                }
+                manualVolts_v = -MANUAL_VOLTAGE_V;
                 break;
             default:
                 throw new IllegalArgumentException("invalid type" + type);
         }
         
         setCommand(Command.MANUAL);
+        manual = extend ? Manual.EXTEND : Manual.ROTATE;
+        setSubstate(manual);
     }
 
     public void score(ScoreType type) {
