@@ -39,7 +39,7 @@ public class IntakeControls implements Controls {
 
 		if (OI.DR.getXButtonPressed()) {
 			score = (score + 1) % ScoreType.values().length;
-			intake.score(ScoreType.values()[score]);
+			intake.score(ScoreType.values()[score], OI.DR.getLeftBumperButtonPressed());
 		}
 	}
 }

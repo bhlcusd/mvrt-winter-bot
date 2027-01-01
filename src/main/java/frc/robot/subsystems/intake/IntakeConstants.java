@@ -24,6 +24,7 @@ public final class IntakeConstants {
     public static final double ANGLE_VELOCITY_TOLERANCE_DEGPS = 10.0;
 
     public static final double INTAKE_VELOCITY_DEGPS = 6000.0;
+    public static final double EXPEL_VELOCITY_DEGPS = -6000.0;
 
     public static final double SCORE_SETTLE_TIME_S = 0.2;
     public static final double SCORE_STAGE_TIMEOUT_S = 4.0;

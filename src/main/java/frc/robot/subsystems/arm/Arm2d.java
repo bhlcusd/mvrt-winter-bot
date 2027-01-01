@@ -20,7 +20,7 @@ public class Arm2d {
 		this.name = name;
 
 		this.mech = new LoggedMechanism2d(VISUALIZER_WIDTH, VISUALIZER_HEIGHT);
-		LoggedMechanismRoot2d root = mech.getRoot(name, VISUALIZER_WIDTH / 2, VISUALIZER_HEIGHT / 2);
+		LoggedMechanismRoot2d root = mech.getRoot("ArmRoot", VISUALIZER_WIDTH / 2, VISUALIZER_HEIGHT / 2);
 		this.arm = root.append(new LoggedMechanismLigament2d("Arm", ARM_LENGTH, ARM_ANGLE, LINE_WIDTH, color));
 	}
 

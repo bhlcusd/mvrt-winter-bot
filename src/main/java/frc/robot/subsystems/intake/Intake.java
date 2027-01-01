@@ -36,7 +36,7 @@ public class Intake extends SubsystemBase<Intake.Command> {
 
     public enum Score {
         ROLLING,
-        INTAKING
+        SCORING
     }
 
     private static Intake instance;
@@ -44,12 +44,14 @@ public class Intake extends SubsystemBase<Intake.Command> {
     private final Motor intakeMotor; // Controls the intake roller tubes
     private final Motor rollMotor; // Controls the roll of the carriage 
 
-    private final Intake2d measured2d = new Intake2d(scope() + "/Measured2d", new Color8Bit(0, 255, 0));
+    private final Intake2d measured2d = new Intake2d(scope() + "/Measured2d", new Color8Bit(255, 0, 0));
+    private final Intake2d setpoint2d = new Intake2d(scope() + "/Setpoint2d", new Color8Bit(0, 255, 0));
 
     private double targetAngle_deg = STOW_ANGLE_DEG;
     private double heldRollAngle_deg = STOW_ANGLE_DEG;
 
     private ScoreType activeScoreType;
+    private boolean intake;
 
     private Manual manual;
     private double manualVolts_v;
@@ -107,6 +109,10 @@ public class Intake extends SubsystemBase<Intake.Command> {
         measured2d.setIntakeAngle(intakeMotor.getPosition());
         measured2d.setRollAngle(getRollAngle());
         measured2d.periodic();
+
+        setpoint2d.setIntakeAngle(intakeMotor.getPosition());
+        setpoint2d.setRollAngle(targetAngle_deg);
+        setpoint2d.periodic();
 
         Logger.recordOutput(scope() + "/IntakeAngle_deg", intakeMotor.getPosition());
         Logger.recordOutput(scope() + "/IntakeVelocity_degps", intakeMotor.getVelocity());
@@ -194,12 +200,12 @@ public class Intake extends SubsystemBase<Intake.Command> {
                         intakeMotor.stop();
 
                         if ((rollSettled() && substateElapsed(SCORE_SETTLE_TIME_S)) || substateElapsed(SCORE_STAGE_TIMEOUT_S)) {
-                            setSubstate(Score.INTAKING);
+                            setSubstate(Score.SCORING);
                         }
                         break;
-                    case INTAKING:
+                    case SCORING:
                         rollMotor.setMotionMagic(targetAngle_deg);
-                        intakeMotor.setMotionMagicVelocity(INTAKE_VELOCITY_DEGPS);
+                        intakeMotor.setMotionMagicVelocity(intake ? INTAKE_VELOCITY_DEGPS : EXPEL_VELOCITY_DEGPS);
                         break;
                 }
 
@@ -264,7 +270,7 @@ public class Intake extends SubsystemBase<Intake.Command> {
         setSubstate(manual);
     }
 
-    public void score(ScoreType score) {
+    public void score(ScoreType score, boolean intake) {
         boolean restart = score != activeScoreType && isCommand(Command.SCORE);
         activeScoreType = score;
 

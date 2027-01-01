@@ -23,7 +23,9 @@ public class SS extends SubsystemBase<SS.Command> {
         MANUAL_INTAKE_UP,
         MANUAL_INTAKE_DOWN,
         MANUAL_ROLL_UP,
-        MANUAL_ROLL_DOWN
+        MANUAL_ROLL_DOWN,
+        INTAKE,
+        EXPEL
     }
 
     public enum Command {
@@ -58,6 +60,7 @@ public class SS extends SubsystemBase<SS.Command> {
     private boolean manualIntake;
 
     private ScoreType score;
+    private boolean doIntake;
 
     public static SS getInstance() {
         if (instance == null) {
@@ -121,6 +124,10 @@ public class SS extends SubsystemBase<SS.Command> {
             }
 
             setCommand(Command.SCORING);
+        } else if (has(Flag.INTAKE)) {
+            doIntake = true;
+        } else if (has(Flag.EXPEL)) {
+            doIntake = false;
         } else {
             setCommand(Command.IDLE);
         }
@@ -140,6 +147,7 @@ public class SS extends SubsystemBase<SS.Command> {
                 } else {
                     arm.idle();
                 }
+                
                 if (intakeManualHeld) {
                     intake.manual(manual, manualIntake);
                 } else {
@@ -148,7 +156,7 @@ public class SS extends SubsystemBase<SS.Command> {
                 break;
             case SCORING:
                 arm.score(score);
-                intake.score(score);
+                intake.score(score, doIntake);
                 break;
             default:
                 throw new IllegalArgumentException("invalid command: " + getCommand());
@@ -159,6 +167,7 @@ public class SS extends SubsystemBase<SS.Command> {
     public void outputPeriodic() {
         String[] active = flags.stream().map(Enum::name).toArray(String[]::new);
         Logger.recordOutput(scope() + "/Flags", active);
+        Logger.recordOutput(scope() + "/doIntake", doIntake);
     }
 
     // Flags
