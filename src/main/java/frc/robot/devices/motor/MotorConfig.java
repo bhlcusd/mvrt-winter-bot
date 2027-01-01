@@ -14,7 +14,6 @@ public class MotorConfig {
         NONE,
         ELEVATOR,
         ARM,
-        INTAKE
     }
 
     public enum MeasurementUnit {

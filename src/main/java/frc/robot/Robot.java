@@ -27,8 +27,8 @@ import frc.robot.devices.controller.OI;
 import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.drive.Drive;
 import frc.robot.subsystems.obstacles.ObstacleAvoidance;
-import frc.robot.subsystems.arm.Arm;
 import frc.robot.subsystems.intake.Intake;
+import frc.robot.subsystems.intake.IntakeControls;
 import frc.robot.subsystems.tracking.Tracking;
 import frc.robot.subsystems.vision.Vision;
 import frc.robot.util.Controls;
@@ -46,7 +46,6 @@ import com.ctre.phoenix6.swerve.SwerveModuleConstants;
 import com.ctre.phoenix6.swerve.SwerveModuleConstants.DriveMotorArrangement;
 import com.ctre.phoenix6.swerve.SwerveModuleConstants.SteerMotorArrangement;
 
-
 public class Robot extends LoggedRobot {
     private static final int THREAD_PRIORITY_CRITICAL = 99;
     private static final int THREAD_PRIORITY_NORMAL = 10;
@@ -60,7 +59,6 @@ public class Robot extends LoggedRobot {
     private Controls controls;
     private AutoSelector autoSelector;
     private Auto auto;
-    private Arm arm;
     private Intake intake;
 
     @Override
@@ -146,16 +144,13 @@ public class Robot extends LoggedRobot {
         tracking.periodic();
         drive.periodic();
         vision.periodic();
-        arm.periodic();
         intake.periodic();
 
         Logger.recordOutput("Practice/Pose1", new Pose2d(7.3, 2.12, new Rotation2d(0.0)));
         Logger.recordOutput("Practice/Pose2", new Pose2d(8.713, 2.12, new Rotation2d(0.0)));
 
-
         PerfTracker.periodic();
         Threads.setCurrentThreadPriority(false, THREAD_PRIORITY_NORMAL);
-
     }
 
     @Override
@@ -229,7 +224,6 @@ public class Robot extends LoggedRobot {
     @Override
     public void simulationPeriodic() {
     }
-
     
     public void instantiateSubsystems() {
         obstacles = ObstacleAvoidance.getInstance();
@@ -238,10 +232,16 @@ public class Robot extends LoggedRobot {
         tracking = Tracking.getInstance();
         superstructure = SS.getInstance();
         autoSelector = new AutoSelector();
-        arm = Arm.getInstance();
         intake = Intake.getInstance();
 
-        // TODO: Add subsystem inits here
+        controls = new IntakeControls(intake); // Test intake only
+
+        // Precautionary check since Controls isn't a registry (why are we even using controls if there is no service to switch between multiple controls on-the-fly?) 
+        // (btw, there is no documentation for how Controls is supposed to work. Controls is an empty class (should be abstract/interface) and ArmControls is the only available control so Drive doesn't work)
+        // By default, this should be ControlScheme since it manages flags for SS
+        if (controls == null) {
+            throw new IllegalStateException("controls not initialized!");
+        }
     }
 
 }
