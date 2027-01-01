@@ -17,13 +17,20 @@ public class Intake extends SubsystemBase<Intake.Command> {
         DISABLE,
         IDLE,
         STOW,
-        TRAVEL,
-        MANUAL,
+        ROLL,
+        INTAKE,
+        SCORE,
+        MANUAL
     }
 
     public enum Travel {
         MOVING,
         HOLDING
+    }
+
+    public enum Score {
+        ROLLING,
+        INTAKING
     }
 
     private static Intake instance;
@@ -34,6 +41,7 @@ public class Intake extends SubsystemBase<Intake.Command> {
     private final Intake2d intake2d = new Intake2d("Intake2d", new Color8Bit(0, 255, 0));
 
     private double targetAngle_deg;
+
     public double manualVoltsIntake_v;
     public double manualVoltsRoll_v;
 
@@ -93,6 +101,8 @@ public class Intake extends SubsystemBase<Intake.Command> {
 
         Logger.recordOutput("Intake/IntakeVelocity_degps", intakeMotor.getVelocity());
         Logger.recordOutput("Intake/RollAngle_deg", getRollAngle());
+        Logger.recordOutput("Intake/TargetAngle_deg", targetAngle_deg);
+        Logger.recordOutput("Intake/RollVelocity_degps", rollMotor.getVelocity());
     }
 
     @Override
@@ -114,7 +124,7 @@ public class Intake extends SubsystemBase<Intake.Command> {
                 rollMotor.setVoltage(manualVoltsRoll_v);
                 intakeMotor.setVoltage(manualVoltsIntake_v);
                 break;
-            case TRAVEL:
+            case ROLL:
                 if (firstLoop()) {
                     setSubstate(Travel.MOVING);
                 }
@@ -133,6 +143,31 @@ public class Intake extends SubsystemBase<Intake.Command> {
                         }
 
                         rollMotor.setMotionMagic(targetAngle_deg);
+                        break;
+                }
+
+                break;
+            case INTAKE:
+                rollMotor.setMotionMagic(getRollAngle());
+                intakeMotor.setMotionMagicVelocity(INTAKE_MOTOR_MM_CRUISE_VELOCITY_DEGPS);
+                break;
+            case SCORE:
+                if (firstLoop()) {
+                    setSubstate(Score.ROLLING);
+                }
+
+                switch ((Score) getSubstate()) {
+                    case ROLLING:
+                        rollMotor.setMotionMagic(targetAngle_deg);
+                        intakeMotor.stop();
+
+                        if (atTargetAngle()) {
+                            setSubstate(Score.INTAKING);
+                        }
+                        break;
+                    case INTAKING:
+                        rollMotor.setMotionMagic(targetAngle_deg);
+                        intakeMotor.setMotionMagicVelocity(INTAKE_MOTOR_MM_CRUISE_VELOCITY_DEGPS);
                         break;
                 }
 
@@ -168,23 +203,14 @@ public class Intake extends SubsystemBase<Intake.Command> {
 
     public void travelTo(double angle) {
         setTargetAngle(angle);
-        setCommand(Command.TRAVEL);
+        setCommand(Command.ROLL);
     }
 
-    public void startIntake() {
-        intakeMotor.setMotionMagicVelocity(INTAKE_MOTOR_MM_CRUISE_VELOCITY_DEGPS);
-    }
-
-    public void stopIntake() {
-        intakeMotor.stop();
-    }
-
-    public boolean isIntaking() {
-        return Math.abs(intakeMotor.getVelocity()) > INTAKE_TOLERANCE_DEGPS;
+    public void intake() {
+        setCommand(Command.INTAKE);
     }
 
     public void manual(ManualType type, boolean intake) {
-        // Change depending on type
         switch (type) {
             case UP:
                 if (intake) {
@@ -210,19 +236,18 @@ public class Intake extends SubsystemBase<Intake.Command> {
     public void score(ScoreType score) {
         switch (score) {
             case LOW:
-                travelTo(SCORE_LOW_ROLL_DEG);
-                startIntake();
+                setTargetAngle(SCORE_LOW_ROLL_DEG);
                 break;
             case MED:
-                travelTo(SCORE_MED_ROLL_DEG);
-                startIntake();
+                setTargetAngle(SCORE_MED_ROLL_DEG);
                 break;
             case HIGH:
-                travelTo(SCORE_HIGH_ROLL_DEG);
-                startIntake();
+                setTargetAngle(SCORE_HIGH_ROLL_DEG);
                 break;
             default:
                 throw new IllegalArgumentException("invalid type: " + score);
         }
+
+        setCommand(Command.SCORE);
     }
 }

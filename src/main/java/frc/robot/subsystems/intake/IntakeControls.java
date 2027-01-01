@@ -25,11 +25,7 @@ public class IntakeControls implements Controls {
 	@Override
 	public void update() {
 		if (OI.DR.getAButtonPressed()) {
-			if (intake.isIntaking()) {
-				intake.stopIntake();
-			} else {
-				intake.startIntake();
-			}
+			intake.stow();
 		}
 
 		if (OI.DR.getBButtonPressed()) {
