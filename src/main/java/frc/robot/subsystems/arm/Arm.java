@@ -210,7 +210,10 @@ public class Arm extends SubsystemBase<Arm.Command> {
                         break;
                 }
                 break;
-            case STOW: // Stow should retract and then reach the score position, so it functions like score; separate Command is for semantics
+            case STOW:
+                rotateMotor.setMotionMagic(targetAngle_deg);
+                extendMotor.setMotionMagic(targetLength_m);
+                break;
             case SCORE: 
                 if (firstLoop()) {
                     setSubstate(Score.RETRACT);

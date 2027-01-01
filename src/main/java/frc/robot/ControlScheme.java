@@ -18,10 +18,7 @@ public class ControlScheme implements Controls {
     private final SS ss;
     private final Drive drive;
 
-    private boolean extendUp;
-    private boolean rotateUp;
-    private boolean intakeUp;
-    private boolean rollUp;
+    private boolean up;
 
     public ControlScheme(SS ss, Drive drive) {
         super();
@@ -64,31 +61,21 @@ public class ControlScheme implements Controls {
         ss.set(Flag.SCORE_MED, OI.DR.getBButton());
         ss.set(Flag.SCORE_HIGH, OI.DR.getYButton());
 
-        // Manual boolean toggling
-        if (OI.DR.getLeftBumperButtonPressed()) {
-            extendUp = !extendUp;
+        if (OI.DR.getLeftStickButtonPressed()) {
+            up = !up;
+            System.out.println("up: " + up);
         }
 
-        if (OI.DR.getRightBumperButtonPressed()) {
-            rotateUp = !rotateUp;
+        if (up) {
+            ss.set(Flag.MANUAL_EXTEND_UP, OI.DR.getLeftBumperButtonPressed());
+            ss.set(Flag.MANUAL_ROTATE_UP, OI.DR.getRightBumperButtonPressed());
+            ss.set(Flag.MANUAL_INTAKE_UP, OI.DR.getBackButtonPressed());
+            ss.set(Flag.MANUAL_ROLL_UP, OI.DR.getStartButtonPressed());
+        } else {
+            ss.set(Flag.MANUAL_EXTEND_DOWN, OI.DR.getLeftBumperButtonPressed());
+            ss.set(Flag.MANUAL_ROTATE_DOWN, OI.DR.getRightBumperButtonPressed());
+            ss.set(Flag.MANUAL_INTAKE_DOWN, OI.DR.getBackButtonPressed());
+            ss.set(Flag.MANUAL_ROLL_DOWN, OI.DR.getStartButtonPressed());
         }
-
-        if (OI.DR.getBackButtonPressed()) {
-            intakeUp = !intakeUp;
-        }
-
-        if (OI.DR.getStartButtonPressed()) {
-            rollUp = !rollUp;
-        }
-
-        // Manual control flags (controlled by counters for extend, rotate, intake, and roll)
-        ss.set(Flag.MANUAL_EXTEND_UP, extendUp);
-        ss.set(Flag.MANUAL_EXTEND_DOWN, !extendUp);
-        ss.set(Flag.MANUAL_ROTATE_UP, rotateUp);
-        ss.set(Flag.MANUAL_ROTATE_DOWN, !rotateUp);
-        ss.set(Flag.MANUAL_INTAKE_UP, intakeUp);
-        ss.set(Flag.MANUAL_INTAKE_DOWN, !intakeUp);
-        ss.set(Flag.MANUAL_ROLL_UP, rollUp);
-        ss.set(Flag.MANUAL_ROLL_DOWN, !rollUp);
     }
 }
