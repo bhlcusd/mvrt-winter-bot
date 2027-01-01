@@ -37,10 +37,11 @@ public class SS extends SubsystemBase<SS.Command> {
         DOWN
     }
 
+    /// Holds the preferred state for scoring. Subsystems should accept this in their score() or equivalent methods.
     public enum ScoreType {
-        LOW,
+        HIGH,
         MED,
-        HIGH
+        LOW
     }
 
     private static SS instance;
