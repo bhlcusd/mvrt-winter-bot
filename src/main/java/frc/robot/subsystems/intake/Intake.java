@@ -2,6 +2,7 @@ package frc.robot.subsystems.intake;
 
 import org.littletonrobotics.junction.Logger;
 
+import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.wpilibj.util.Color8Bit;
 import frc.robot.application.superstructure.SS.ManualType;
 import frc.robot.application.superstructure.SS.ScoreType;
@@ -28,6 +29,11 @@ public class Intake extends SubsystemBase<Intake.Command> {
         HOLDING
     }
 
+    public enum Manual {
+        ROLL,
+        INTAKE
+    }
+
     public enum Score {
         ROLLING,
         INTAKING
@@ -38,12 +44,15 @@ public class Intake extends SubsystemBase<Intake.Command> {
     private final Motor intakeMotor; // Controls the intake roller tubes
     private final Motor rollMotor; // Controls the roll of the carriage 
 
-    private final Intake2d intake2d = new Intake2d("Intake2d", new Color8Bit(0, 255, 0));
+    private final Intake2d measured2d = new Intake2d(scope() + "/Measured2d", new Color8Bit(0, 255, 0));
 
-    private double targetAngle_deg;
+    private double targetAngle_deg = STOW_ANGLE_DEG;
+    private double heldRollAngle_deg = STOW_ANGLE_DEG;
 
-    public double manualVoltsIntake_v;
-    public double manualVoltsRoll_v;
+    private ScoreType activeScoreType;
+
+    private Manual manual;
+    private double manualVolts_v;
 
     public static Intake getInstance() {
         if (instance == null) {
@@ -81,8 +90,8 @@ public class Intake extends SubsystemBase<Intake.Command> {
             .withSim(ROLL_MOTOR_SIM_MOTOR, ROLL_MOTOR_SIM_GEARING, ROLL_MOTOR_SIM_MOI_KGM2)
             .withMeasurementUnit(ROLL_MOTOR_MEASUREMENT_UNIT);
         
-        this.intakeMotor = new Motor("IntakeMotor", "intake", intakeMotorConfig);
-        this.rollMotor = new Motor("RollMotor", "intake", rollMotorConfig);
+        this.intakeMotor = new Motor("IntakeMotor", scope(), intakeMotorConfig);
+        this.rollMotor = new Motor("RollMotor", scope(), rollMotorConfig);
 
         setCommand(Command.IDLE);
     }
@@ -95,14 +104,15 @@ public class Intake extends SubsystemBase<Intake.Command> {
 
     @Override
     public void outputPeriodic() {
-        intake2d.setIntakeAngle(intakeMotor.getPosition());
-        intake2d.setRollAngle(getRollAngle());
-        intake2d.periodic();
+        measured2d.setIntakeAngle(intakeMotor.getPosition());
+        measured2d.setRollAngle(getRollAngle());
+        measured2d.periodic();
 
-        Logger.recordOutput("Intake/IntakeVelocity_degps", intakeMotor.getVelocity());
-        Logger.recordOutput("Intake/RollAngle_deg", getRollAngle());
-        Logger.recordOutput("Intake/TargetAngle_deg", targetAngle_deg);
-        Logger.recordOutput("Intake/RollVelocity_degps", rollMotor.getVelocity());
+        Logger.recordOutput(scope() + "/IntakeAngle_deg", intakeMotor.getPosition());
+        Logger.recordOutput(scope() + "/IntakeVelocity_degps", intakeMotor.getVelocity());
+        Logger.recordOutput(scope() + "/RollAngle_deg", getRollAngle());
+        Logger.recordOutput(scope() + "/TargetAngle_deg", targetAngle_deg);
+        Logger.recordOutput(scope() + "/RollVelocity_degps", rollMotor.getVelocity());
     }
 
     @Override
@@ -121,8 +131,24 @@ public class Intake extends SubsystemBase<Intake.Command> {
                 intakeMotor.stop();
                 break;
             case MANUAL:
-                rollMotor.setVoltage(manualVoltsRoll_v);
-                intakeMotor.setVoltage(manualVoltsIntake_v);
+                if (firstLoop()) {
+                    if (manual == null) {
+                        manual = Manual.ROLL;
+                    }
+
+                    setSubstate(manual);
+                }
+
+                switch ((Manual) getSubstate()) {
+                    case ROLL:
+                        rollMotor.setVoltage(manualVolts_v);
+                        intakeMotor.stop();
+                        break;
+                    case INTAKE:
+                        rollMotor.stop();
+                        intakeMotor.setVoltage(manualVolts_v);
+                        break;
+                }
                 break;
             case ROLL:
                 if (firstLoop()) {
@@ -131,11 +157,12 @@ public class Intake extends SubsystemBase<Intake.Command> {
 
                 switch ((Travel) getSubstate()) {
                     case MOVING:
-                        if (atTargetAngle()) {
+                        if (rollSettled()) {
                             setSubstate(Travel.HOLDING);
                         }
 
                         rollMotor.setMotionMagic(targetAngle_deg);
+                        intakeMotor.stop();
                         break;
                     case HOLDING:
                         if (!atTargetAngle()) {
@@ -143,13 +170,18 @@ public class Intake extends SubsystemBase<Intake.Command> {
                         }
 
                         rollMotor.setMotionMagic(targetAngle_deg);
+                        intakeMotor.stop();
                         break;
                 }
 
                 break;
             case INTAKE:
-                rollMotor.setMotionMagic(getRollAngle());
-                intakeMotor.setMotionMagicVelocity(INTAKE_MOTOR_MM_CRUISE_VELOCITY_DEGPS);
+                if (firstLoop()) {
+                    heldRollAngle_deg = getRollAngle();
+                }
+
+                rollMotor.setMotionMagic(heldRollAngle_deg);
+                intakeMotor.setMotionMagicVelocity(INTAKE_VELOCITY_DEGPS);
                 break;
             case SCORE:
                 if (firstLoop()) {
@@ -161,13 +193,13 @@ public class Intake extends SubsystemBase<Intake.Command> {
                         rollMotor.setMotionMagic(targetAngle_deg);
                         intakeMotor.stop();
 
-                        if (atTargetAngle()) {
+                        if ((rollSettled() && substateElapsed(SCORE_SETTLE_TIME_S)) || substateElapsed(SCORE_STAGE_TIMEOUT_S)) {
                             setSubstate(Score.INTAKING);
                         }
                         break;
                     case INTAKING:
                         rollMotor.setMotionMagic(targetAngle_deg);
-                        intakeMotor.setMotionMagicVelocity(INTAKE_MOTOR_MM_CRUISE_VELOCITY_DEGPS);
+                        intakeMotor.setMotionMagicVelocity(INTAKE_VELOCITY_DEGPS);
                         break;
                 }
 
@@ -175,8 +207,12 @@ public class Intake extends SubsystemBase<Intake.Command> {
         }
     }
 
-    public boolean atTargetAngle(){
-        return Math.abs(getRollAngle() - targetAngle_deg) <= ANGLE_TOLERANCE_DEG;
+    public boolean atTargetAngle() {
+        return Math.abs(getRollAngle() - targetAngle_deg) < ANGLE_TOLERANCE_DEG;
+    }
+
+    private boolean rollSettled() {
+        return atTargetAngle() && Math.abs(rollMotor.getVelocity()) < ANGLE_VELOCITY_TOLERANCE_DEGPS;
     }
 
     public double getRollAngle() {
@@ -184,7 +220,7 @@ public class Intake extends SubsystemBase<Intake.Command> {
     }
 
     public void setTargetAngle(double angle) {
-        this.targetAngle_deg = angle;
+        this.targetAngle_deg = MathUtil.clamp(angle, MIN_ROLL_ANGLE_DEG, MAX_ROLL_ANGLE_DEG);
     }
 
     // Interface methods
@@ -198,6 +234,7 @@ public class Intake extends SubsystemBase<Intake.Command> {
     }
 
     public void stow() {
+        setTargetAngle(STOW_ANGLE_DEG);
         setCommand(Command.STOW);
     }
 
@@ -213,27 +250,24 @@ public class Intake extends SubsystemBase<Intake.Command> {
     public void manual(ManualType type, boolean intake) {
         switch (type) {
             case UP:
-                if (intake) {
-                    manualVoltsIntake_v = MANUAL_HIGH_VOLTS;
-                } else {
-                    manualVoltsRoll_v = MANUAL_HIGH_VOLTS;
-                }
+                manualVolts_v = intake ? INTAKE_MANUAL_VOLTS : ROLL_MANUAL_VOLTS;
                 break;
             case DOWN:
-                if (intake) {
-                    manualVoltsIntake_v = -MANUAL_HIGH_VOLTS;
-                } else {
-                    manualVoltsRoll_v = -MANUAL_HIGH_VOLTS;
-                }
+                manualVolts_v = intake ? -INTAKE_MANUAL_VOLTS : -ROLL_MANUAL_VOLTS;
                 break;
             default:
                 throw new IllegalArgumentException("invalid type: " + type);
         }
 
         setCommand(Command.MANUAL);
+        manual = intake ? Manual.INTAKE : Manual.ROLL;
+        setSubstate(manual);
     }
 
     public void score(ScoreType score) {
+        boolean restart = score != activeScoreType && isCommand(Command.SCORE);
+        activeScoreType = score;
+
         switch (score) {
             case LOW:
                 setTargetAngle(SCORE_LOW_ROLL_DEG);
@@ -249,5 +283,9 @@ public class Intake extends SubsystemBase<Intake.Command> {
         }
 
         setCommand(Command.SCORE);
+
+        if (restart) {
+            setSubstate(Score.ROLLING);
+        }
     }
 }
